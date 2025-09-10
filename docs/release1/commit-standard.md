@@ -1,21 +1,28 @@
-## Begrunnelse for Commit-standard
+## Commit-standard
 
-Vi følger [Conventional Commits](https://www.conventionalcommits.org/).
+We follow [Conventional Commits](https://www.conventionalcommits.org/).
 
 Format:
-<type>(<scope>): <kort beskrivelse>
+<type>(<scope>): <short description>
 
-Bruk **imperativ form**:
-- 'legg til', 'oppdater', 'fjern'
-- ikke 'la til', 'oppdaterte', 'fjernet'
+Use **imperative form**:
+- "add", "update", "remove"
+- not "added", "updated", "removed"
 
-Eksempler:
-- fix(Item): rett opp bug i Item-klassen
-- build: lag prosjekt-skjelett
-- chore: rydd i mappestruktur
+**Commit types**
+- feat → new functionality / feature
+- fix → bug fix
+- build → changes that affect the build system, dependencies, etc.
+- chore → minor tasks that do not affect application logic (e.g., README, config)
+- docs → documentation
 
-**Hvorfor?**
-- Gir konsistent historikk
-- Gjør det enklere å generere logger
-- Forenkler samarbeid og code reviews
+Examples:
+- fix(Item): fix bug in Item class
+- build: create project skeleton
+- chore: clean up folder structure
+
+Why?
+- Provides a consistent history
+- Makes it easier to generate changelogs
+- Simplifies collaboration and code reviews
 
