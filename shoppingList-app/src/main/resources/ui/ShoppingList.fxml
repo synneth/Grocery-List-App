@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox spacing="10" xmlns:fx="http://javafx.com/fxml" fx:controller="no.ntnu.shoppingList.ui.ShoppingListController" alignment="CENTER" padding="20">
+    <Label fx:id="titleLabel" text="Handleliste"/>
+    <TextField fx:id="nameField" promptText="Vare navn"/>
+    <TextField fx:id="quantityField" promptText="Antall"/>
+    <Button text="Legg til" onAction="#addItem"/>
+    <ListView fx:id="listView" prefHeight="200"/>
+    <Button text="Fjern valgt vare" onAction="#removeItem"/>
+    <Button text="Endre tittel" onAction="#changeTitle"/>
+</VBox>
