@@ -18,4 +18,12 @@ public class ShoppingList {
     public void changeTitle(String newTitle) {
         this.title = newTitle;
     }
+
+    public List<Item> getItems() {
+        return shoppingList;
+    }
+
+    public String getTitle() {
+        return title;
+    }
 }
