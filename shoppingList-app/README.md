@@ -10,7 +10,7 @@
 - **Save** lists to file and **download** them on the machine. 
 
 
-![Shopping List App Screenshot](../../docs/release1/screenshot1.png)
+![Shopping List App Screenshot](../docs/release1/screenshot1.png)
 
 ### User Stories
 
