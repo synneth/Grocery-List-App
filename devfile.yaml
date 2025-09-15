@@ -109,6 +109,3 @@ commands:
       group:
         kind: build
 
-events:
-  postStart:
-    - verify-dependencies
