@@ -1,37 +1,46 @@
-# AI tools usage
+# AI Tools Usage
 
-In our project we used AI tools extensively to enhance project organization, assist with coding, and improve our documentation and communication quality. The primary tool we used was ChatGPT, however we have also used Claude Code significantly for development tasks.
+In our project we used AI tools to streamline our workflow and increase efficiency, allowing us to deliver a more comprehensive product than we otherwise would have within this timeframe. The primary tools we used were ChatGPT and Claude Code.
+
+## Bridging Knowledge Gaps
+
+A key challenge for our team was that certain group members did not have Java prerequisites. Some took TDT4102 (Object-Oriented Programming with C++) instead of TDT4100 (Object-Oriented Programming with Java). Claude Code became instrumental in allowing these team members to contribute effectively:
+
+- **System design focus:** Team members could structure system specifications with pseudocode and architectural planning
+- **Syntax abstraction:** Claude Code handled the syntactic specifics of Java, allowing us to focus on logical structuring
+- **Knowledge transfer:** This release became more about understanding high-level Java principles compared to C++ rather than implementation details
+- **Inclusive collaboration:** All team members could contribute meaningfully regardless of their Java experience
 
 ## Core Development Assistance
 
-- **Project setup:** At the beginning of the project, ChatGPT assisted us in getting started by explaining how to structure the code and set up the Maven project architecture.
-
-- **Branches and Git workflow:** We also used ChatGPT to better understand the use of branches in Git. This guidance made our workflow more organized and collaborative. Initially, we only worked in main which was inconvenient, so learning to use branches improved our process.
-
-- **Code development:** We used both ChatGPT and Claude Code to support coding throughout the project, especially for working with the POM file, JavaFX, and FXML. The tools helped us configure dependencies, and handle UI elements and event handling in JavaFX.
+- **Conceptual understanding:** AI tools helped us quickly understand new concepts, frameworks, and design patterns
+- **Project setup:** ChatGPT assisted us in understanding how to structure a Maven-based Java project
+- **Git workflow:** We used AI to better understand branches, conventional commits, and collaborative development practices
+- **Code development:** Both ChatGPT and Claude Code supported implementation, particularly with JavaFX, FXML, and Maven configuration
 
 ## Documentation and Communication Enhancement
 
-After creating our initial sketches and planning, we leveraged AI tools to significantly improve the quality and professionalism of our project documentation and communications:
+After creating our initial sketches and planning, we leveraged AI tools to improve the quality and professionalism of our project documentation:
 
-- **Documentation generation:** AI tools were used to transform our rough sketches and basic outlines into comprehensive, well-structured documentation including:
-  - Complete README files with professional formatting
-  - Detailed technical specifications
-  - User story documentation
-  - Architecture descriptions
-
-- **Commit message optimization:** We used AI to enhance our commit messages, ensuring they followed conventional commit standards and clearly described the changes made. This improved our git history readability and professionalism.
-
-- **GitHub issue creation:** AI assisted in creating well-formatted GitHub issues with proper descriptions, acceptance criteria, and clear task breakdowns from our initial planning notes.
-
-- **Code comments and documentation:** AI helped generate clear, concise code comments and JavaDoc documentation to improve code readability and maintainability.
+- **Documentation generation:** AI tools helped transform rough outlines into well-structured documentation
+- **Commit message optimization:** We ensured our commit messages followed conventional standards
+- **GitHub issue creation:** AI assisted in creating properly formatted issues with clear descriptions
+- **Code comments:** Generated clear JavaDoc documentation for better maintainability
 
 ## Workflow Integration
 
 Our typical workflow involved:
-1. **Human planning:** We would sketch out ideas, plan features, and decide on implementation approaches
-2. **AI enhancement:** We would then use AI tools to refine our plans into professional documentation, well-structured code, and clear communications
-3. **Human review:** We always reviewed and approved AI-generated content to ensure it matched our intentions and requirements
+1. **Human planning:** We sketched ideas, designed architecture, and made key decisions
+2. **Pseudocode structuring:** Individual units and methods were structured with pseudocode to clarify logic
+3. **AI implementation:** Claude Code implemented our designs following our specifications
+4. **Human review:** We reviewed, tested, and validated all generated code
 
-This approach allowed us to maintain creative control and decision-making while leveraging AI to improve the quality and presentation of our work.
+Claude Code also enabled us to create quick sketches in test repositories, allowing us to explore different approaches and get a better understanding of the problem before implementing the final solution.
 
+This approach allowed us to:
+- Focus more effort on understanding high-level Java principles and architecture
+- Spend time learning Git workflows and development conventions
+- Deliver a production-ready application despite varying Java experience levels
+- Maintain full control over design decisions while accelerating implementation
+
+The use of AI tools enabled our team to overcome knowledge barriers and focus on software engineering principles rather than syntax specifics, resulting in a comprehensive application that demonstrates solid architectural understanding.
