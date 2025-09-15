@@ -47,13 +47,9 @@
             </HBox>
 
             <!-- Main Table View -->
-            <TableView fx:id="itemsTable" VBox.vgrow="ALWAYS" rowFactory="#createRowFactory">
+            <TableView fx:id="itemsTable" VBox.vgrow="ALWAYS">
                <columns>
-                  <TableColumn fx:id="tickedColumn" prefWidth="40.0" sortable="false" text="✓">
-                     <cellFactory>
-                        <CheckBoxTableCell fx:factory="forTableColumn" />
-                     </cellFactory>
-                  </TableColumn>
+                  <TableColumn fx:id="tickedColumn" prefWidth="40.0" sortable="false" text="✓" />
                   <TableColumn fx:id="nameColumn" prefWidth="150.0" text="Name" />
                   <TableColumn fx:id="quantityColumn" prefWidth="80.0" text="Quantity" />
                   <TableColumn fx:id="priceColumn" prefWidth="100.0" text="Price (kr)" />
