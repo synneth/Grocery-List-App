@@ -1,2 +1,4 @@
-no/ntnu/shoppingList/model/ItemTest.class
+no/ntnu/shoppingList/persistence/JsonShoppingListPersistenceTest.class
+no/ntnu/shoppingList/ui/ShoppingListControllerTest.class
 no/ntnu/shoppingList/model/ShoppingListTest.class
+no/ntnu/shoppingList/model/ItemTest.class
