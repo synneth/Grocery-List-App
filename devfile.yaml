@@ -6,6 +6,16 @@ components:
     container:
       image: adrianstoica/it1901:latest
       memoryLimit: 3Gi
+      mountSources: true
+      env:
+        - name: JAVA_HOME
+          value: /usr/lib/jvm/java-21-openjdk
+        - name: MAVEN_HOME
+          value: /usr/share/maven
+        - name: MAVEN_OPTS
+          value: '-Xmx1024m'
+        - name: DISPLAY
+          value: ':1'
       endpoints:
         - exposure: public
           name: 6080-desktop-ui
@@ -31,9 +41,74 @@ components:
           name: 5500-tcp
           protocol: http
           targetPort: 5500
+
 commands:
-  - id: changedir
+  - id: build
     exec:
+      label: 'Build with Maven'
       component: shopping-list-app
-      commandLine: cd shoppingList-app
-      label: change directory
+      workingDir: ${PROJECT_SOURCE}/shoppingList-app
+      commandLine: 'mvn clean compile'
+      group:
+        kind: build
+        isDefault: true
+
+  - id: test
+    exec:
+      label: 'Run Tests'
+      component: shopping-list-app
+      workingDir: ${PROJECT_SOURCE}/shoppingList-app
+      commandLine: 'mvn test'
+      group:
+        kind: test
+        isDefault: true
+
+  - id: package
+    exec:
+      label: 'Package Application'
+      component: shopping-list-app
+      workingDir: ${PROJECT_SOURCE}/shoppingList-app
+      commandLine: 'mvn clean package'
+      group:
+        kind: build
+
+  - id: run-javafx
+    exec:
+      label: 'Run JavaFX Application'
+      component: shopping-list-app
+      workingDir: ${PROJECT_SOURCE}/shoppingList-app
+      commandLine: 'mvn javafx:run'
+      group:
+        kind: run
+        isDefault: true
+
+  - id: run-headless
+    exec:
+      label: 'Run Application (Headless)'
+      component: shopping-list-app
+      workingDir: ${PROJECT_SOURCE}/shoppingList-app
+      commandLine: 'mvn javafx:run -Djava.awt.headless=true -Dtestfx.headless=true'
+      group:
+        kind: run
+
+  - id: verify-dependencies
+    exec:
+      label: 'Verify Dependencies'
+      component: shopping-list-app
+      workingDir: ${PROJECT_SOURCE}/shoppingList-app
+      commandLine: 'mvn dependency:tree'
+      group:
+        kind: build
+
+  - id: clean
+    exec:
+      label: 'Clean Project'
+      component: shopping-list-app
+      workingDir: ${PROJECT_SOURCE}/shoppingList-app
+      commandLine: 'mvn clean'
+      group:
+        kind: build
+
+events:
+  postStart:
+    - verify-dependencies
