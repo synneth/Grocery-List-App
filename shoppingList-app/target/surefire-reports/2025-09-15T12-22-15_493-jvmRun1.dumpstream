@@ -1,6 +1,0 @@
-# Created at 2025-09-15T12:22:15.870
-Corrupted channel by directly writing to native stream in forked JVM 1. Stream 'Error occurred during initialization of boot layer'.
-
-# Created at 2025-09-15T12:22:15.870
-Corrupted channel by directly writing to native stream in forked JVM 1. Stream 'java.lang.module.FindException: Module javafx.controls not found'.
-

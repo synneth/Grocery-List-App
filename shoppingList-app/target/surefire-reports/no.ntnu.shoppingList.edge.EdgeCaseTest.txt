@@ -1,4 +1,0 @@
--------------------------------------------------------------------------------
-Test set: no.ntnu.shoppingList.edge.EdgeCaseTest
--------------------------------------------------------------------------------
-Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.021 s -- in no.ntnu.shoppingList.edge.EdgeCaseTest
