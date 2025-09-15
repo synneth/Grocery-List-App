@@ -1,32 +1,17 @@
 schemaVersion: 2.2.0
 metadata:
   name: shopping-list-app
-  displayName: Shopping List Application
 
 components:
   - name: tools
     container:
-      image: registry.redhat.io/ubi8/openjdk-21:1.18
-      memoryLimit: 1Gi
+      image: quay.io/devfile/universal-developer-image:ubi8-latest
+      memoryLimit: 512Mi
       mountSources: true
 
 commands:
   - id: build
     exec:
-      label: 'Build with Maven'
       component: tools
       workingDir: ${PROJECT_SOURCE}/shoppingList-app
-      commandLine: 'mvn clean compile'
-      group:
-        kind: build
-        isDefault: true
-
-  - id: test
-    exec:
-      label: 'Run Tests'
-      component: tools
-      workingDir: ${PROJECT_SOURCE}/shoppingList-app
-      commandLine: 'mvn test'
-      group:
-        kind: test
-        isDefault: true
+      commandLine: mvn clean compile
