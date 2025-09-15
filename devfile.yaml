@@ -33,7 +33,6 @@ components:
         - name: 'web'
           targetPort: 8080
           protocol: http
-          public: true
       volumeMounts:
         - name: m2
           path: /home/user/.m2
