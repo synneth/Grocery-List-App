@@ -1,0 +1,117 @@
+schemaVersion: 2.2.0
+metadata:
+  name: shopping-list-app
+  displayName: Shopping List Application
+  description: JavaFX-based grocery list management application
+  language: Java
+  tags:
+    - Java
+    - JavaFX
+    - Maven
+    - Jackson
+
+components:
+  - name: tools
+    container:
+      image: eclipse/che-openjdk21-with-tools:latest
+      memoryLimit: 2Gi
+      cpuLimit: 1000m
+      mountSources: true
+      env:
+        - name: JAVA_HOME
+          value: /usr/lib/jvm/java-21-openjdk
+        - name: MAVEN_HOME
+          value: /usr/share/maven
+        - name: MAVEN_OPTS
+          value: '-Xmx1024m'
+        - name: DISPLAY
+          value: ':1'
+      endpoints:
+        - name: 'debug'
+          targetPort: 5005
+          protocol: tcp
+        - name: 'web'
+          targetPort: 8080
+          protocol: http
+          public: true
+      volumeMounts:
+        - name: m2
+          path: /home/user/.m2
+
+  - name: maven-cache
+    volume:
+      size: 1Gi
+
+  - name: m2
+    volume:
+      size: 1Gi
+
+commands:
+  - id: build
+    exec:
+      label: 'Build with Maven'
+      component: tools
+      workingDir: ${PROJECT_SOURCE}/shoppingList-app
+      commandLine: 'mvn clean compile'
+      group:
+        kind: build
+        isDefault: true
+
+  - id: test
+    exec:
+      label: 'Run Tests'
+      component: tools
+      workingDir: ${PROJECT_SOURCE}/shoppingList-app
+      commandLine: 'mvn test'
+      group:
+        kind: test
+        isDefault: true
+
+  - id: package
+    exec:
+      label: 'Package Application'
+      component: tools
+      workingDir: ${PROJECT_SOURCE}/shoppingList-app
+      commandLine: 'mvn clean package'
+      group:
+        kind: build
+
+  - id: run-headless
+    exec:
+      label: 'Run Application (Headless Mode)'
+      component: tools
+      workingDir: ${PROJECT_SOURCE}/shoppingList-app
+      commandLine: 'mvn javafx:run -Djava.awt.headless=true -Dtestfx.headless=true'
+      group:
+        kind: run
+
+  - id: verify-dependencies
+    exec:
+      label: 'Verify Dependencies'
+      component: tools
+      workingDir: ${PROJECT_SOURCE}/shoppingList-app
+      commandLine: 'mvn dependency:tree'
+      group:
+        kind: build
+
+  - id: clean
+    exec:
+      label: 'Clean Project'
+      component: tools
+      workingDir: ${PROJECT_SOURCE}/shoppingList-app
+      commandLine: 'mvn clean'
+      group:
+        kind: build
+
+  - id: install-local
+    exec:
+      label: 'Install to Local Repository'
+      component: tools
+      workingDir: ${PROJECT_SOURCE}/shoppingList-app
+      commandLine: 'mvn clean install'
+      group:
+        kind: build
+
+events:
+  postStart:
+    - install-local

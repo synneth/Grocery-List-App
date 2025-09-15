@@ -1,3 +1,5 @@
+package no.ntnu.shoppingList.ui;
+
 import javafx.application.Application;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Scene;
@@ -7,7 +9,7 @@ public class ShoppingListApp extends Application {
 
     @Override
     public void start(Stage stage) throws Exception {
-        FXMLLoader loader = new FXMLLoader(getClass().getResource("shoppinglist.fxml"));
+        FXMLLoader loader = new FXMLLoader(getClass().getResource("/ui/ShoppingList.fxml"));
         Scene scene = new Scene(loader.load());
         stage.setTitle("Shopping List App");
         stage.setScene(scene);

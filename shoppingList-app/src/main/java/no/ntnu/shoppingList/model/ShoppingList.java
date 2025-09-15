@@ -1,9 +1,14 @@
+package no.ntnu.shoppingList.model;
+
+import java.util.ArrayList;
+import java.util.List;
+
 public class ShoppingList {
     private List<Item> shoppingList;
     private String title;
 
-    public shoppingList(String title) {
-        this.shoppingList = new ArrayList<Item>;
+    public ShoppingList(String title) {
+        this.shoppingList = new ArrayList<>();
         this.title = title;
     }
 

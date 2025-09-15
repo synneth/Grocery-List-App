@@ -1,7 +1,11 @@
+package no.ntnu.shoppingList.ui;
+
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
 import javafx.scene.control.*;
+import no.ntnu.shoppingList.model.Item;
+import no.ntnu.shoppingList.model.ShoppingList;
 
 public class ShoppingListController {
 

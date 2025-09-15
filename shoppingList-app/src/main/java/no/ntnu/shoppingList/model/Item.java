@@ -1,20 +1,24 @@
-private String name;
-private int quantity;
+package no.ntnu.shoppingList.model;
 
-public Item(String name, int quantity){
-    this.name = name;
-    this.quantity = quantity;
-}
+public class Item {
+    private String name;
+    private int quantity;
 
-public String getName(){
-    return this.name;
-}
+    public Item(String name, int quantity){
+        this.name = name;
+        this.quantity = quantity;
+    }
 
-public int getQuantity(){
-    return this.quantity;
-}
+    public String getName(){
+        return this.name;
+    }
 
-@Override
-public String toString(){
-    return name + "(" + quantity + ")";
+    public int getQuantity(){
+        return this.quantity;
+    }
+
+    @Override
+    public String toString(){
+        return name + "(" + quantity + ")";
+    }
 }
