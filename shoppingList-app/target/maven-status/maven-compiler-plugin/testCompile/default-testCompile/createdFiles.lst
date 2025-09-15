@@ -1,4 +1,7 @@
 no/ntnu/shoppingList/persistence/JsonShoppingListPersistenceTest.class
-no/ntnu/shoppingList/ui/ShoppingListControllerTest.class
-no/ntnu/shoppingList/model/ShoppingListTest.class
+no/ntnu/shoppingList/edge/EdgeCaseTest.class
 no/ntnu/shoppingList/model/ItemTest.class
+no/ntnu/shoppingList/performance/PerformanceTest.class
+no/ntnu/shoppingList/ui/ShoppingListControllerTest.class
+no/ntnu/shoppingList/integration/ShoppingListIntegrationTest.class
+no/ntnu/shoppingList/model/ShoppingListTest.class
