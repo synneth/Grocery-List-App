@@ -1,3 +1,6 @@
+<details>
+  <summary>Original git_commits.md</summary>
+
 ## Commit-standard
 
 We follow [Conventional Commits](https://www.conventionalcommits.org/).
@@ -26,3 +29,14 @@ type(scope): short description
 - Makes it easier to generate changelogs
 - Simplifies collaboration and code reviews
 
+
+
+</details>
+
+
+<details>
+  <summary>Revised version using chat GPT 5</summary>
+
+  TODO put the new commit standard .md file here
+
+</details>

@@ -7,7 +7,7 @@ This repository contains our IT1901 group project.
 
 ## App documentation
 Detailed description and screenshots are in the app README:
-→ ['shoppingList-app/README.md'](shoppingList-app/README.md)
+→ ['shoppingList-app/README.md'](docs/release1//README.md)
 
 ## Open in Eclipse Che
 Open the project directly in Eclipse Che:
