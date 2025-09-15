@@ -13,7 +13,7 @@ metadata:
 components:
   - name: tools
     container:
-      image: eclipse/che-openjdk21-with-tools:latest
+      image: quay.io/devfile/maven:3.9.4-openjdk-21
       memoryLimit: 2Gi
       cpuLimit: 1000m
       mountSources: true
@@ -21,7 +21,7 @@ components:
         - name: JAVA_HOME
           value: /usr/lib/jvm/java-21-openjdk
         - name: MAVEN_HOME
-          value: /usr/share/maven
+          value: /opt/maven
         - name: MAVEN_OPTS
           value: '-Xmx1024m'
         - name: DISPLAY
