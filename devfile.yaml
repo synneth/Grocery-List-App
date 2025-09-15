@@ -1,17 +1,33 @@
-schemaVersion: 2.2.0
+schemaVersion: 2.1.0
 metadata:
   name: shopping-list-app
-
 components:
   - name: tools
     container:
-      image: quay.io/devfile/universal-developer-image:ubi8-latest
-      memoryLimit: 512Mi
-      mountSources: true
-
+      image: adrianstoica/it1901:latest
+      memoryLimit: 3Gi
+      endpoints:
+        - exposure: public
+          name: 6080-desktop-ui
+          protocol: https
+          targetPort: 6080
+        - exposure: public
+          name: 8080-tcp
+          protocol: http
+          targetPort: 8080
 commands:
   - id: build
     exec:
       component: tools
-      workingDir: ${PROJECT_SOURCE}/shoppingList-app
-      commandLine: mvn clean compile
+      commandLine: cd shoppingList-app && mvn clean compile
+      label: Build with Maven
+  - id: test
+    exec:
+      component: tools
+      commandLine: cd shoppingList-app && mvn test
+      label: Run Tests
+  - id: run
+    exec:
+      component: tools
+      commandLine: cd shoppingList-app && mvn javafx:run
+      label: Run Application
