@@ -104,6 +104,7 @@ public class Item {
     }
 
     // Utility method to calculate total price
+    @com.fasterxml.jackson.annotation.JsonIgnore
     public double getTotalPrice() {
         if (price < 0 || quantity == 0) {
             return 0.0;

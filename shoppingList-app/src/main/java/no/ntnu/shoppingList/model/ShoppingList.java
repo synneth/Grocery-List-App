@@ -57,10 +57,12 @@ public class ShoppingList {
     }
 
     // Utility methods
+    @com.fasterxml.jackson.annotation.JsonIgnore
     public int getItemCount() {
         return shoppingList.size();
     }
 
+    @com.fasterxml.jackson.annotation.JsonIgnore
     public boolean isEmpty() {
         return shoppingList.isEmpty();
     }
@@ -69,22 +71,26 @@ public class ShoppingList {
         shoppingList.clear();
     }
 
+    @com.fasterxml.jackson.annotation.JsonIgnore
     public boolean contains(Item item) {
         return shoppingList.contains(item);
     }
 
+    @com.fasterxml.jackson.annotation.JsonIgnore
     public double getTotalPrice() {
         return shoppingList.stream()
                 .mapToDouble(Item::getTotalPrice)
                 .sum();
     }
 
+    @com.fasterxml.jackson.annotation.JsonIgnore
     public int getTotalItemCount() {
         return shoppingList.stream()
                 .mapToInt(Item::getQuantity)
                 .sum();
     }
 
+    @com.fasterxml.jackson.annotation.JsonIgnore
     public long getTickedItemCount() {
         return shoppingList.stream()
                 .filter(Item::isTicked)
