@@ -2,7 +2,7 @@ schemaVersion: 2.1.0
 metadata:
   name: shopping-list-app
 components:
-  - name: tools
+  - name: shopping-list-app
     container:
       image: adrianstoica/it1901:latest
       memoryLimit: 3Gi
@@ -32,18 +32,8 @@ components:
           protocol: http
           targetPort: 5500
 commands:
-  - id: build
+  - id: changedir
     exec:
-      component: tools
-      commandLine: cd shoppingList-app && mvn clean compile
-      label: Build with Maven
-  - id: test
-    exec:
-      component: tools
-      commandLine: cd shoppingList-app && mvn test
-      label: Run Tests
-  - id: run
-    exec:
-      component: tools
-      commandLine: cd shoppingList-app && mvn javafx:run
-      label: Run Application
+      component: shopping-list-app
+      commandLine: cd shoppingList-app
+      label: change directory
