@@ -1,8 +1,8 @@
-# Shopping List App
+# Grocery List App
 
-This repository contains our IT1901 group project - a comprehensive JavaFX-based shopping list management application.
+This repository contains our IT1901 group project - a comprehensive JavaFX-based grocery list management application.
 
-**Coding project folder:** `shoppingList-app/`
+**Coding project folder:** `grocery-list-app/`
 
 ## ☁️ Open in Eclipse Che
 Open the project directly in Eclipse Che:
@@ -13,7 +13,7 @@ To run and view the JavaFX GUI application in Eclipse Che:
 
 1. **Run the application** in the terminal:
    ```bash
-   cd shoppingList-app
+   cd grocery-list-app
    mvn javafx:run
    ```
 
