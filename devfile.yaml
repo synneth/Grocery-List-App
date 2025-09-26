@@ -46,7 +46,7 @@ commands:
   - id: build
     exec:
       label: 'Build with Maven'
-      component: shopping-list-app
+      component: grocery-list-app
       workingDir: ${PROJECT_SOURCE}/grocery-list-app
       commandLine: 'mvn clean compile'
       group:
@@ -56,7 +56,7 @@ commands:
   - id: test
     exec:
       label: 'Run Tests'
-      component: shopping-list-app
+      component: grocery-list-app
       workingDir: ${PROJECT_SOURCE}/grocery-list-app
       commandLine: 'mvn test'
       group:
@@ -66,7 +66,7 @@ commands:
   - id: package
     exec:
       label: 'Package Application'
-      component: shopping-list-app
+      component: grocery-list-app
       workingDir: ${PROJECT_SOURCE}/grocery-list-app
       commandLine: 'mvn clean package'
       group:
@@ -75,7 +75,7 @@ commands:
   - id: run-javafx
     exec:
       label: 'Run JavaFX Application'
-      component: shopping-list-app
+      component: grocery-list-app
       workingDir: ${PROJECT_SOURCE}/grocery-list-app
       commandLine: 'mvn javafx:run'
       group:
@@ -85,7 +85,7 @@ commands:
   - id: run-headless
     exec:
       label: 'Run Application (Headless)'
-      component: shopping-list-app
+      component: grocery-list-app
       workingDir: ${PROJECT_SOURCE}/grocery-list-app
       commandLine: 'mvn javafx:run -Djava.awt.headless=true -Dtestfx.headless=true'
       group:
@@ -94,7 +94,7 @@ commands:
   - id: verify-dependencies
     exec:
       label: 'Verify Dependencies'
-      component: shopping-list-app
+      component: grocery-list-app
       workingDir: ${PROJECT_SOURCE}/grocery-list-app
       commandLine: 'mvn dependency:tree'
       group:
@@ -103,7 +103,7 @@ commands:
   - id: clean
     exec:
       label: 'Clean Project'
-      component: shopping-list-app
+      component: grocery-list-app
       workingDir: ${PROJECT_SOURCE}/grocery-list-app
       commandLine: 'mvn clean'
       group:
