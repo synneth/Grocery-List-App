@@ -1,8 +1,8 @@
 schemaVersion: 2.1.0
 metadata:
-  name: shopping-list-app
+  name: grocery-list-app
 components:
-  - name: shopping-list-app
+  - name: grocery-list-app
     container:
       image: adrianstoica/it1901:latest
       memoryLimit: 3Gi
@@ -47,7 +47,7 @@ commands:
     exec:
       label: 'Build with Maven'
       component: shopping-list-app
-      workingDir: ${PROJECT_SOURCE}/shoppingList-app
+      workingDir: ${PROJECT_SOURCE}/grocery-list-app
       commandLine: 'mvn clean compile'
       group:
         kind: build
@@ -57,7 +57,7 @@ commands:
     exec:
       label: 'Run Tests'
       component: shopping-list-app
-      workingDir: ${PROJECT_SOURCE}/shoppingList-app
+      workingDir: ${PROJECT_SOURCE}/grocery-list-app
       commandLine: 'mvn test'
       group:
         kind: test
@@ -67,7 +67,7 @@ commands:
     exec:
       label: 'Package Application'
       component: shopping-list-app
-      workingDir: ${PROJECT_SOURCE}/shoppingList-app
+      workingDir: ${PROJECT_SOURCE}/grocery-list-app
       commandLine: 'mvn clean package'
       group:
         kind: build
@@ -76,7 +76,7 @@ commands:
     exec:
       label: 'Run JavaFX Application'
       component: shopping-list-app
-      workingDir: ${PROJECT_SOURCE}/shoppingList-app
+      workingDir: ${PROJECT_SOURCE}/grocery-list-app
       commandLine: 'mvn javafx:run'
       group:
         kind: run
@@ -86,7 +86,7 @@ commands:
     exec:
       label: 'Run Application (Headless)'
       component: shopping-list-app
-      workingDir: ${PROJECT_SOURCE}/shoppingList-app
+      workingDir: ${PROJECT_SOURCE}/grocery-list-app
       commandLine: 'mvn javafx:run -Djava.awt.headless=true -Dtestfx.headless=true'
       group:
         kind: run
@@ -95,7 +95,7 @@ commands:
     exec:
       label: 'Verify Dependencies'
       component: shopping-list-app
-      workingDir: ${PROJECT_SOURCE}/shoppingList-app
+      workingDir: ${PROJECT_SOURCE}/grocery-list-app
       commandLine: 'mvn dependency:tree'
       group:
         kind: build
@@ -104,7 +104,7 @@ commands:
     exec:
       label: 'Clean Project'
       component: shopping-list-app
-      workingDir: ${PROJECT_SOURCE}/shoppingList-app
+      workingDir: ${PROJECT_SOURCE}/grocery-list-app
       commandLine: 'mvn clean'
       group:
         kind: build
