@@ -7,7 +7,6 @@ components:
       image: adrianstoica/it1901:latest
       memoryLimit: 3Gi
       mountSources: true
-      sourceMapping: /workspace
       env:
         - name: JAVA_HOME
           value: /usr/lib/jvm/java-21-openjdk
