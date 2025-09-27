@@ -1,0 +1,30 @@
+{
+  "name": "IT1901 Java Development",
+  "image": "adrianstoica/it1901:latest",
+  "workspaceFolder": "/workspace",
+  "workspaceMount": "source=${localWorkspaceFolder},target=/workspace,type=bind",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "mhutchie.git-graph",
+        "vscjava.vscode-java-debug",
+        "vscjava.vscode-java-pack",
+        "vscjava.vscode-gradle",
+        "VisualStudioExptTeam.vscodeintellicode",
+        "redhat.java",
+        "yzhang.markdown-all-in-one",
+        "shd101wyy.markdown-preview-enhanced",
+        "vscjava.vscode-maven",
+        "jebbs.plantuml",
+        "vscjava.vscode-java-test"
+      ]
+    }
+  },
+  "forwardPorts": [6080, 5901, 3000, 8080, 5500],
+  "portsAttributes": {
+    "6080": {
+      "label": "Desktop UI",
+      "onAutoForward": "notify"
+    }
+  }
+}

@@ -7,6 +7,7 @@ components:
       image: adrianstoica/it1901:latest
       memoryLimit: 3Gi
       mountSources: true
+      sourceMapping: /workspace
       env:
         - name: JAVA_HOME
           value: /usr/lib/jvm/java-21-openjdk
@@ -42,70 +43,4 @@ components:
           protocol: http
           targetPort: 5500
 
-commands:
-  - id: build
-    exec:
-      label: 'Build with Maven'
-      component: grocery-list-app
-      workingDir: ${PROJECT_SOURCE}/grocery-list-app
-      commandLine: 'mvn clean compile'
-      group:
-        kind: build
-        isDefault: true
-
-  - id: test
-    exec:
-      label: 'Run Tests'
-      component: grocery-list-app
-      workingDir: ${PROJECT_SOURCE}/grocery-list-app
-      commandLine: 'mvn test'
-      group:
-        kind: test
-        isDefault: true
-
-  - id: package
-    exec:
-      label: 'Package Application'
-      component: grocery-list-app
-      workingDir: ${PROJECT_SOURCE}/grocery-list-app
-      commandLine: 'mvn clean package'
-      group:
-        kind: build
-
-  - id: run-javafx
-    exec:
-      label: 'Run JavaFX Application'
-      component: grocery-list-app
-      workingDir: ${PROJECT_SOURCE}/grocery-list-app
-      commandLine: 'mvn javafx:run'
-      group:
-        kind: run
-        isDefault: true
-
-  - id: run-headless
-    exec:
-      label: 'Run Application (Headless)'
-      component: grocery-list-app
-      workingDir: ${PROJECT_SOURCE}/grocery-list-app
-      commandLine: 'mvn javafx:run -Djava.awt.headless=true -Dtestfx.headless=true'
-      group:
-        kind: run
-
-  - id: verify-dependencies
-    exec:
-      label: 'Verify Dependencies'
-      component: grocery-list-app
-      workingDir: ${PROJECT_SOURCE}/grocery-list-app
-      commandLine: 'mvn dependency:tree'
-      group:
-        kind: build
-
-  - id: clean
-    exec:
-      label: 'Clean Project'
-      component: grocery-list-app
-      workingDir: ${PROJECT_SOURCE}/grocery-list-app
-      commandLine: 'mvn clean'
-      group:
-        kind: build
 
