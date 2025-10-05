@@ -3,12 +3,6 @@ description: Create a new user story for sprint planning
 title: "[User Story]: "
 labels: ["user-story"]
 body:
-  - type: markdown
-    attributes:
-      value: |
-        ## User Story Template
-        Use this template to create user stories following Scrum best practices.
-
   - type: textarea
     id: user-story
     attributes:
@@ -30,19 +24,10 @@ body:
     validations:
       required: true
 
-  - type: dropdown
-    id: priority
+  - type: markdown
     attributes:
-      label: Priority
-      description: Select the priority level for this user story (required)
-      options:
-        - priority: critical
-        - priority: high
-        - priority: medium
-        - priority: low
-        - priority: optional
-    validations:
-      required: true
+      value: |
+        **⚠️ Remember to add a priority label** (`priority: critical`, `priority: high`, `priority: medium`, `priority: low`, or `priority: optional`) using the Labels section on the right →
 
   - type: textarea
     id: description

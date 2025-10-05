@@ -45,19 +45,10 @@ body:
     validations:
       required: true
 
-  - type: dropdown
-    id: priority
+  - type: markdown
     attributes:
-      label: Priority
-      description: Select the priority level for this feature (required)
-      options:
-        - priority: critical
-        - priority: high
-        - priority: medium
-        - priority: low
-        - priority: optional
-    validations:
-      required: true
+      value: |
+        **⚠️ Remember to add a priority label** (`priority: critical`, `priority: high`, `priority: medium`, `priority: low`, or `priority: optional`) using the Labels section on the right →
 
   - type: textarea
     id: alternatives
