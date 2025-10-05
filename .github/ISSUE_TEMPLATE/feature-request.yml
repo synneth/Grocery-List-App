@@ -43,7 +43,7 @@ body:
       description: Describe how you envision this feature working
       placeholder: Describe the solution...
     validations:
-      required: true
+      required: false
 
   - type: markdown
     attributes:
