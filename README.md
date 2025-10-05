@@ -31,6 +31,8 @@ To run and view the JavaFX GUI application in Eclipse Che:
 
 ## 📚 Documentation
 - **[Release 1 Documentation](docs/release1/README.md)** - Application overview with screenshots
-- **[AI Tools Documentation](docs/release1/ai-tools.md)** - AI development approach
-- **[Development Conventions](docs/conventions/)** - Git workflow and standards
+- TODO add release 2 doc link
+- TODO add CONTRIBUTING.md link
+- TODO add ai-tools.md link
+
 
