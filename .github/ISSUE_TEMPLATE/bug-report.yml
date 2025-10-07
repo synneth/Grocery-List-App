@@ -9,12 +9,15 @@ body:
         ## Bug Report
         Please provide detailed information about the bug you've encountered.
 
-  - type: input
+  - type: textarea
     id: related-user-story
     attributes:
       label: Related User Story
-      description: "Link to the user story this bug relates to (use #issue-number, e.g., #123)"
-      placeholder: "#123"
+      description: "Link to the user story/stories this bug relates to. You can reference multiple issues (e.g., #123, #124)"
+      placeholder: |
+        #123
+        #124, #125
+        Refs #126
     validations:
       required: false
 
