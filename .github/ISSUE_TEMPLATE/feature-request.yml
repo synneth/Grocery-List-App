@@ -16,7 +16,7 @@ body:
       description: "Link to the user story this feature supports (use #issue-number, e.g., #123)"
       placeholder: "#123"
     validations:
-      required: true
+      required: false
 
   - type: textarea
     id: feature-description
@@ -44,11 +44,6 @@ body:
       placeholder: Describe the solution...
     validations:
       required: false
-
-  - type: markdown
-    attributes:
-      value: |
-        **⚠️ Remember to add a priority label** (`priority: critical`, `priority: high`, `priority: medium`, `priority: low`, or `priority: optional`) using the Labels section on the right →
 
   - type: textarea
     id: alternatives

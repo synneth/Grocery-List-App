@@ -24,11 +24,6 @@ body:
     validations:
       required: true
 
-  - type: markdown
-    attributes:
-      value: |
-        **⚠️ Remember to add a priority label** (`priority: critical`, `priority: high`, `priority: medium`, `priority: low`, or `priority: optional`) using the Labels section on the right →
-
   - type: textarea
     id: description
     attributes:
