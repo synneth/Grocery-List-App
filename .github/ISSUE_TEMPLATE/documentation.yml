@@ -1,0 +1,72 @@
+name: Documentation
+description: Request documentation improvements or additions
+title: "[Docs]: "
+labels: ["documentation"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ## Documentation Request
+        Request improvements or additions to project documentation.
+
+  - type: input
+    id: related-user-story
+    attributes:
+      label: Related User Story
+      description: "Link to the user story this documentation supports (use #issue-number, e.g., #123)"
+      placeholder: "#123"
+    validations:
+      required: false
+
+  - type: dropdown
+    id: documentation-type
+    attributes:
+      label: Documentation Type
+      description: What type of documentation is needed?
+      options:
+        - Code documentation (comments, JavaDoc)
+        - User guide/manual
+        - Developer guide
+        - Architecture documentation
+        - API documentation
+        - README updates
+        - Workflow/process documentation
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: What documentation needs to be created or updated?
+      placeholder: Describe what documentation is needed and why...
+    validations:
+      required: true
+
+  - type: textarea
+    id: location
+    attributes:
+      label: Location
+      description: Where should this documentation be placed?
+      placeholder: "e.g., docs/architecture.md, README.md, inline code comments in src/main/java/..."
+    validations:
+      required: false
+
+  - type: textarea
+    id: current-state
+    attributes:
+      label: Current State
+      description: What documentation currently exists (if any)?
+      placeholder: Describe existing documentation or state that none exists...
+    validations:
+      required: false
+
+  - type: textarea
+    id: additional-context
+    attributes:
+      label: Additional Context
+      description: Add any other context about the documentation request
+      placeholder: Examples, references, related documentation, etc.
+    validations:
+      required: false
