@@ -1,0 +1,97 @@
+name: Refactor
+description: Propose code refactoring or technical improvements
+title: "[Refactor]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ## Refactoring Request
+        Propose improvements to code structure, architecture, or technical implementation without changing external behavior.
+
+  - type: input
+    id: related-user-story
+    attributes:
+      label: Related User Story
+      description: "Link to the user story this refactor supports (use #issue-number, e.g., #123)"
+      placeholder: "#123"
+    validations:
+      required: false
+
+  - type: dropdown
+    id: refactor-type
+    attributes:
+      label: Refactor Type
+      description: What type of refactoring is this?
+      options:
+        - Code structure/organization
+        - Architecture improvement
+        - Performance optimization
+        - Code duplication removal
+        - Naming/clarity improvements
+        - Dependency management
+        - Test improvements
+        - Build/tooling configuration
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: current-state
+    attributes:
+      label: Current State
+      description: Describe the current implementation and what makes it problematic
+      placeholder: "What exists now and why does it need to be refactored?"
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposed-changes
+    attributes:
+      label: Proposed Changes
+      description: Describe the refactoring changes you propose
+      placeholder: "How should the code be restructured or improved?"
+    validations:
+      required: true
+
+  - type: textarea
+    id: benefits
+    attributes:
+      label: Benefits
+      description: What benefits will this refactoring provide?
+      placeholder: |
+        e.g.,
+        - Improved code readability
+        - Better maintainability
+        - Reduced complexity
+        - Easier to extend/modify
+        - Better performance
+    validations:
+      required: true
+
+  - type: textarea
+    id: affected-areas
+    attributes:
+      label: Affected Areas
+      description: What parts of the codebase will be affected?
+      placeholder: "List modules, classes, or files that will be changed..."
+    validations:
+      required: false
+
+  - type: textarea
+    id: risks
+    attributes:
+      label: Risks/Considerations
+      description: What risks or considerations should be kept in mind?
+      placeholder: "Breaking changes, backward compatibility, migration effort, etc."
+    validations:
+      required: false
+
+  - type: textarea
+    id: additional-context
+    attributes:
+      label: Additional Context
+      description: Add any other context about the refactoring
+      placeholder: References, examples, related refactorings, etc.
+    validations:
+      required: false
