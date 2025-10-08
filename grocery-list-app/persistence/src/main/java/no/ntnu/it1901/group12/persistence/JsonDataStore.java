@@ -1,0 +1,48 @@
+package no.ntnu.it1901.group12.persistence;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.SerializationFeature;
+import java.io.File;
+import java.io.IOException;
+
+/**
+ * JSON-based implementation of DataStore using Jackson.
+ *
+ * <p>Stores application state as JSON in a file on disk. Uses Jackson's ObjectMapper for
+ * serialization/deserialization with pretty-printing enabled.
+ */
+public class JsonDataStore implements DataStore {
+
+  private final File dataFile;
+  private final ObjectMapper objectMapper;
+
+  /**
+   * Constructs a JsonDataStore with the specified file path.
+   *
+   * @param filePath the path to the JSON data file
+   * @throws IllegalArgumentException if filePath is null or empty
+   */
+  public JsonDataStore(String filePath) {
+    if (filePath == null || filePath.trim().isEmpty()) {
+      throw new IllegalArgumentException("File path cannot be null or empty");
+    }
+    this.dataFile = new File(filePath);
+    this.objectMapper = new ObjectMapper();
+    this.objectMapper.enable(SerializationFeature.INDENT_OUTPUT);
+  }
+
+  @Override
+  public void save(AppState state) throws IOException {
+    if (state == null) {
+      throw new IllegalArgumentException("State cannot be null");
+    }
+    // TODO Save functionality
+    throw new UnsupportedOperationException("Save not yet implemented");
+  }
+
+  @Override
+  public AppState load() throws IOException {
+    // TODO load functionality
+    throw new UnsupportedOperationException("Load not yet implemented");
+  }
+}
