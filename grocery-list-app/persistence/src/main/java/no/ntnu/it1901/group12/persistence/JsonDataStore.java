@@ -51,7 +51,17 @@ public class JsonDataStore implements DataStore {
 
   @Override
   public AppState load() throws IOException {
-    // TODO load functionality
-    throw new UnsupportedOperationException("Load not yet implemented");
+    // If file doesn't exist, return empty state
+    if (!dataFile.exists()) {
+      return new AppState();
+    }
+
+    // Read and deserialize JSON file to AppState
+    try {
+      return objectMapper.readValue(dataFile, AppState.class);
+    } catch (IOException e) {
+      throw new IOException(
+          "Failed to load data from " + dataFile.getAbsolutePath() + ": " + e.getMessage(), e);
+    }
   }
 }
