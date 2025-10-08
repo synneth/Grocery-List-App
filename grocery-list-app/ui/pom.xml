@@ -84,6 +84,9 @@
             <plugin>
                 <groupId>org.openjfx</groupId>
                 <artifactId>javafx-maven-plugin</artifactId>
+                <configuration>
+                    <mainClass>no.ntnu.it1901.group12.ui.App</mainClass>
+                </configuration>
             </plugin>
         </plugins>
     </build>
