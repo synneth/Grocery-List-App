@@ -1,5 +1,6 @@
 package no.ntnu.it1901.group12.core.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -25,6 +26,16 @@ import java.util.List;
 public class Group {
   private String name;
   private List<GroceryList> lists;
+
+  /**
+   * Default constructor for JSON deserialization.
+   *
+   * <p>This constructor is required by Jackson for deserializing JSON. After deserialization,
+   * setters will be called to populate fields with validation.
+   */
+  public Group() {
+    this.lists = new ArrayList<>();
+  }
 
   /**
    * Constructs a new empty Group with the specified name.
@@ -117,6 +128,7 @@ public class Group {
    *
    * @return the list count
    */
+  @JsonIgnore
   public int getListCount() {
     return lists.size();
   }
@@ -126,6 +138,7 @@ public class Group {
    *
    * @return true if the group contains no lists, false otherwise
    */
+  @JsonIgnore
   public boolean isEmpty() {
     return lists.isEmpty();
   }
