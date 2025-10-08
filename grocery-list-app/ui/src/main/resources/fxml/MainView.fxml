@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!--
+  MainView.fxml - Main application layout
+
+  This layout was created through iterative collaboration with Claude Code,
+  refining the structure through back-and-forth discussion to achieve the
+  desired sidebar and content area separation.
+-->
+
+<?import javafx.scene.control.SplitPane?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<SplitPane xmlns="http://javafx.com/javafx"
+           xmlns:fx="http://javafx.com/fxml"
+           fx:controller="no.ntnu.it1901.group12.ui.MainController"
+           dividerPositions="0.3">
+
+    <!-- Left sidebar (30% width) -->
+    <VBox fx:id="sidebarPane" styleClass="sidebar">
+        <!-- Sidebar content will be populated by MainController -->
+    </VBox>
+
+    <!-- Right content area (70% width) -->
+    <StackPane fx:id="contentPane" styleClass="content-area">
+        <!-- Main content will be populated by MainController -->
+    </StackPane>
+
+</SplitPane>
