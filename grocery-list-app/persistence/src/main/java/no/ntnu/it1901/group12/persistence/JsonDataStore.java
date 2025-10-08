@@ -36,8 +36,17 @@ public class JsonDataStore implements DataStore {
     if (state == null) {
       throw new IllegalArgumentException("State cannot be null");
     }
-    // TODO Save functionality
-    throw new UnsupportedOperationException("Save not yet implemented");
+
+    // Create parent directory if it doesn't exist
+    File parentDir = dataFile.getParentFile();
+    if (parentDir != null && !parentDir.exists()) {
+      if (!parentDir.mkdirs()) {
+        throw new IOException("Failed to create directory: " + parentDir.getAbsolutePath());
+      }
+    }
+
+    // Write AppState to JSON file with pretty-printing
+    objectMapper.writeValue(dataFile, state);
   }
 
   @Override
