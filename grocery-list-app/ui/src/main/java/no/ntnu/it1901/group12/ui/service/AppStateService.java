@@ -352,4 +352,30 @@ public class AppStateService {
     }
     return true;
   }
+
+  /**
+   * Selects the given list as the currently active list.
+   *
+   * <p>Only one list can be selected at a time. Selecting a new list automatically deselects the
+   * previous selection. The selected list determines what content is shown in the main area.
+   *
+   * @param list the list to select
+   * @throws IllegalArgumentException if list is null
+   */
+  public void selectList(GroceryList list) {
+    if (list == null) {
+      throw new IllegalArgumentException("List cannot be null");
+    }
+    this.selectedList = list;
+  }
+
+  /**
+   * Clears the current list selection.
+   *
+   * <p>After calling this method, no list is selected and the main content area should show the
+   * empty state ("No list selected").
+   */
+  public void clearSelection() {
+    this.selectedList = null;
+  }
 }
