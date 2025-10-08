@@ -20,6 +20,16 @@ public class GroceryItem {
   private boolean checked;
 
   /**
+   * Default constructor for JSON deserialization.
+   *
+   * <p>This constructor is required by Jackson for deserializing JSON. After deserialization,
+   * setters will be called to populate fields with validation.
+   */
+  public GroceryItem() {
+    // Jackson will use setters to populate fields
+  }
+
+  /**
    * Constructs a new GroceryItem with the specified name.
    *
    * @param name the name of the grocery item (required, 1-80 characters)

@@ -1,5 +1,6 @@
 package no.ntnu.it1901.group12.core.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -22,6 +23,16 @@ import java.util.List;
 public class GroceryList {
   private String name;
   private List<GroceryItem> items;
+
+  /**
+   * Default constructor for JSON deserialization.
+   *
+   * <p>This constructor is required by Jackson for deserializing JSON. After deserialization,
+   * setters will be called to populate fields with validation.
+   */
+  public GroceryList() {
+    this.items = new ArrayList<>();
+  }
 
   /**
    * Constructs a new empty GroceryList with the specified name.
@@ -114,6 +125,7 @@ public class GroceryList {
    *
    * @return the item count
    */
+  @JsonIgnore
   public int getItemCount() {
     return items.size();
   }
