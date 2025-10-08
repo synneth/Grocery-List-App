@@ -9,12 +9,15 @@ body:
         ## Refactoring Request
         Propose improvements to code structure, architecture, or technical implementation without changing external behavior.
 
-  - type: input
+  - type: textarea
     id: related-user-story
     attributes:
       label: Related User Story
-      description: "Link to the user story this refactor supports (use #issue-number, e.g., #123)"
-      placeholder: "#123"
+      description: "Link to the user story/stories this refactor supports. You can reference multiple issues (e.g., #123, #124)"
+      placeholder: |
+        #123
+        #124, #125
+        Refs #126
     validations:
       required: false
 

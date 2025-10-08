@@ -9,12 +9,15 @@ body:
         ## Feature Request
         Suggest a new feature or improvement to existing functionality.
 
-  - type: input
+  - type: textarea
     id: related-user-story
     attributes:
       label: Related User Story
-      description: "Link to the user story this feature supports (use #issue-number, e.g., #123)"
-      placeholder: "#123"
+      description: "Link to the user story/stories this feature supports. You can reference multiple issues (e.g., #123, #124)"
+      placeholder: |
+        #123
+        #124, #125
+        Refs #126
     validations:
       required: false
 
