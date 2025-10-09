@@ -1,9 +1,11 @@
 package no.ntnu.it1901.group12.ui;
 
 import javafx.fxml.FXML;
-import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import no.ntnu.it1901.group12.ui.components.ItemRowView;
+import no.ntnu.it1901.group12.ui.components.ListHeaderView;
 import no.ntnu.it1901.group12.ui.service.AppStateService;
 
 /**
@@ -30,7 +32,7 @@ public class MainController {
    */
   @FXML
   public void initialize() {
-    setupPlaceholderContent();
+    setupSampleContent();
   }
 
   /**
@@ -46,13 +48,35 @@ public class MainController {
   }
 
   /**
-   * Sets up placeholder content to verify the UI shell is working.
+   * Sets up sample content with dummy data to demonstrate the UI components.
    *
-   * <p>This will be replaced with actual UI components in future iterations.
+   * <p>This displays a sample list with grocery items.
    */
-  private void setupPlaceholderContent() {
-    Label placeholder = new Label("Application ready");
-    placeholder.setStyle("-fx-font-size: 24px; -fx-text-fill: #808080;");
-    contentPane.getChildren().add(placeholder);
+  private void setupSampleContent() {
+    // Create container for content
+    VBox contentContainer = new VBox(10); // 10px spacing
+
+    // Add list header
+    ListHeaderView header = new ListHeaderView("Shopping List");
+
+    // Create scrollable area for items
+    VBox itemsContainer = new VBox(5); // 5px spacing between items
+    itemsContainer.getChildren().addAll(
+        new ItemRowView("Milk", "2 bottles", false),
+        new ItemRowView("Bread", "1 loaf", false),
+        new ItemRowView("Eggs", "12", true), // Checked item
+        new ItemRowView("Apples", "1kg", false),
+        new ItemRowView("Coffee", "", false) // No quantity
+    );
+
+    ScrollPane scrollPane = new ScrollPane(itemsContainer);
+    scrollPane.setFitToWidth(true);
+    scrollPane.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
+
+    contentContainer.getChildren().addAll(header, scrollPane);
+
+    // Replace contentPane children
+    contentPane.getChildren().clear();
+    contentPane.getChildren().add(contentContainer);
   }
 }
