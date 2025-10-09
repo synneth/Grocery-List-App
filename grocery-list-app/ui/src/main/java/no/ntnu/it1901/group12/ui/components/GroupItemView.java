@@ -10,10 +10,14 @@ import javafx.scene.layout.VBox;
 import no.ntnu.it1901.group12.ui.FontAwesomeIcon;
 import no.ntnu.it1901.group12.ui.FontAwesomeIcons;
 
+// ===== AI-GENERATED START =====
 /**
  * A custom JavaFX component that displays a collapsible group containing grocery lists.
  *
  * <p>When expanded, child ListItemView components are shown below, indented to the right.
+ *
+ * <p>This component was created through iterative collaboration with Claude Code,
+ * refining the layout and styling through back-and-forth discussion.
  */
 public class GroupItemView extends VBox {
   private final HBox headerRow;
@@ -108,3 +112,4 @@ public class GroupItemView extends VBox {
     childrenContainer.getChildren().clear();
   }
 }
+// ===== AI-GENERATED END =====

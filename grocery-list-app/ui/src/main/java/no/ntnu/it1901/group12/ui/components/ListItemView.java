@@ -9,10 +9,14 @@ import javafx.scene.layout.Region;
 import no.ntnu.it1901.group12.ui.FontAwesomeIcon;
 import no.ntnu.it1901.group12.ui.FontAwesomeIcons;
 
+// ===== AI-GENERATED START =====
 /**
  * A custom JavaFX component that displays a single grocery list in the sidebar.
  *
  * <p>When selected, the component displays a light blue background highlight.
+ *
+ * <p>This component was created through iterative collaboration with Claude Code,
+ * refining the layout and styling through back-and-forth discussion.
  */
 public class ListItemView extends HBox {
   private static final String NORMAL_STYLE =
@@ -73,3 +77,4 @@ public class ListItemView extends HBox {
     return selected;
   }
 }
+// ===== AI-GENERATED END =====

@@ -9,6 +9,7 @@ import javafx.scene.layout.Region;
 import no.ntnu.it1901.group12.ui.FontAwesomeIcon;
 import no.ntnu.it1901.group12.ui.FontAwesomeIcons;
 
+// ===== AI-GENERATED START =====
 /**
  * A custom JavaFX component that displays a single grocery item.
  *
@@ -19,6 +20,9 @@ import no.ntnu.it1901.group12.ui.FontAwesomeIcons;
  *   <li>Quantity on the right (if present)
  *   <li>Gray color with strikethrough when item is checked
  * </ul>
+ *
+ * <p>This component was created through iterative collaboration with Claude Code,
+ * refining the layout and styling through back-and-forth discussion.
  */
 public class ItemRowView extends HBox {
 
@@ -107,3 +111,4 @@ public class ItemRowView extends HBox {
     }
   }
 }
+// ===== AI-GENERATED END =====

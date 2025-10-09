@@ -4,11 +4,15 @@ import javafx.geometry.Insets;
 import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
 
+// ===== AI-GENERATED START =====
 /**
  * A component that displays the selected list's name at the top of the content area.
  *
  * <p>This header shows the list name as large text, positioned 16px from the left edge. It has no
  * background box or container, blending directly into the main content area background.
+ *
+ * <p>This component was created through iterative collaboration with Claude Code,
+ * refining the layout and styling through back-and-forth discussion.
  */
 public class ListHeaderView extends HBox {
 
@@ -35,3 +39,4 @@ public class ListHeaderView extends HBox {
     nameLabel.setText(name);
   }
 }
+// ===== AI-GENERATED END =====
