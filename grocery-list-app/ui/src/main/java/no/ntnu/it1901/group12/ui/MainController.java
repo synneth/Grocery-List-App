@@ -4,6 +4,7 @@ import javafx.fxml.FXML;
 import javafx.scene.control.Label;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import no.ntnu.it1901.group12.ui.components.ListItemView;
 import no.ntnu.it1901.group12.ui.service.AppStateService;
 
 /**
@@ -30,6 +31,7 @@ public class MainController {
    */
   @FXML
   public void initialize() {
+    setupSampleSidebar();
     setupPlaceholderContent();
   }
 
@@ -43,6 +45,23 @@ public class MainController {
    */
   public void setAppStateService(AppStateService appStateService) {
     this.appStateService = appStateService;
+  }
+
+  /**
+   * Sets up sample sidebar content with ungrouped lists for visual testing.
+   *
+   * <p>This demonstrates the ListItemView component with dummy data.
+   */
+  private void setupSampleSidebar() {
+    // Create sample ungrouped lists
+    ListItemView list1 = new ListItemView("Shopping List", 5);
+    ListItemView list2 = new ListItemView("Personal Tasks", 3);
+
+    // Add to sidebar
+    sidebarPane.getChildren().addAll(list1, list2);
+
+    // Select first list for visual testing
+    list1.setSelected(true);
   }
 
   /**
