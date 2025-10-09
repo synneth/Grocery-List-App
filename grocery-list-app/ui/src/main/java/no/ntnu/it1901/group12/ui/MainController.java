@@ -4,6 +4,7 @@ import javafx.fxml.FXML;
 import javafx.scene.control.Label;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import no.ntnu.it1901.group12.ui.service.AppStateService;
 
 /**
  * Controller for the main application view.
@@ -19,6 +20,8 @@ public class MainController {
   @FXML
   private StackPane contentPane;
 
+  private AppStateService appStateService;
+
   /**
    * Initializes the controller after FXML elements have been injected.
    *
@@ -28,6 +31,18 @@ public class MainController {
   @FXML
   public void initialize() {
     setupPlaceholderContent();
+  }
+
+  /**
+   * Sets the application state service for this controller.
+   *
+   * <p>This method is called by the App class after the controller is created. The service
+   * provides access to application state and business logic.
+   *
+   * @param appStateService the application state service
+   */
+  public void setAppStateService(AppStateService appStateService) {
+    this.appStateService = appStateService;
   }
 
   /**
