@@ -9,7 +9,13 @@
   desired sidebar and content area separation.
 -->
 
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
 <?import javafx.scene.control.SplitPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Priority?>
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 
@@ -19,8 +25,18 @@
            dividerPositions="0.3">
 
     <!-- Left sidebar (30% width) -->
-    <VBox fx:id="sidebarPane" styleClass="sidebar">
-        <!-- Sidebar content will be populated by MainController -->
+    <VBox spacing="0">
+        <!-- Scrollable navigation area (takes remaining space) -->
+        <ScrollPane fx:id="sidebarScrollPane" fitToWidth="true" VBox.vgrow="ALWAYS" focusTraversable="false" style="-fx-focus-color: transparent; -fx-faint-focus-color: transparent;">
+            <VBox fx:id="sidebarPane" styleClass="sidebar" focusTraversable="false">
+                <!-- Sidebar content will be populated by MainController -->
+            </VBox>
+        </ScrollPane>
+
+        <!-- Fixed button bar at bottom (will be populated by MainController) -->
+        <HBox fx:id="sidebarButtonBar" spacing="8" style="-fx-padding: 8; -fx-background-color: #f8f8f8; -fx-border-color: #e0e0e0; -fx-border-width: 1 0 0 0;">
+            <!-- Buttons will be created programmatically in MainController -->
+        </HBox>
     </VBox>
 
     <!-- Right content area (70% width) -->
