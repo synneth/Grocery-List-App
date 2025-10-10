@@ -1,8 +1,11 @@
 package no.ntnu.it1901.group12.ui.components;
 
+import java.util.function.BiConsumer;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Label;
+import javafx.scene.control.TextField;
+import javafx.scene.input.KeyCode;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
@@ -25,6 +28,11 @@ public class ListItemView extends HBox {
       "-fx-background-color: #d0e8ff; -fx-border-color: #e0e0e0; -fx-border-width: 0 0 1 0; -fx-cursor: hand;";
 
   private boolean selected = false;
+  private Label nameLabel;
+  private TextField nameField;
+  private String currentName;
+  private BiConsumer<String, String> renameCallback; // (oldName, newName) -> void
+  private boolean isEditing = false;
 
   /**
    * Constructs a new ListItemView with the specified list name and item count.
@@ -33,6 +41,8 @@ public class ListItemView extends HBox {
    * @param itemCount the total number of items in the list
    */
   public ListItemView(String listName, int itemCount) {
+    this.currentName = listName;
+
     // Layout configuration
     setAlignment(Pos.CENTER_LEFT);
     setPadding(new Insets(12, 16, 12, 16));
@@ -43,9 +53,26 @@ public class ListItemView extends HBox {
     Label iconLabel = FontAwesomeIcon.createIcon(FontAwesomeIcons.LIST, 14);
     iconLabel.setStyle("-fx-text-fill: #606060;");
 
-    // List name
-    Label nameLabel = new Label(listName);
+    // List name label (shown when not editing)
+    nameLabel = new Label(listName);
     nameLabel.setStyle("-fx-font-size: 14px; -fx-text-fill: #202020;");
+    nameLabel.setOnMouseClicked(e -> startEditing());
+
+    // List name text field (shown when editing)
+    nameField = new TextField(listName);
+    nameField.setStyle("-fx-font-size: 14px;");
+    nameField.setVisible(false);
+    nameField.setManaged(false);
+    HBox.setHgrow(nameField, Priority.ALWAYS);
+
+    // Set up text field event handlers
+    nameField.setOnKeyPressed(e -> {
+      if (e.getCode() == KeyCode.ENTER) {
+        finishEditing(true);
+      } else if (e.getCode() == KeyCode.ESCAPE) {
+        finishEditing(false);
+      }
+    });
 
     // Spacer to push count to the right
     Region spacer = new Region();
@@ -55,7 +82,7 @@ public class ListItemView extends HBox {
     Label countLabel = new Label(String.valueOf(itemCount));
     countLabel.setStyle("-fx-font-size: 12px; -fx-text-fill: #808080;");
 
-    getChildren().addAll(iconLabel, nameLabel, spacer, countLabel);
+    getChildren().addAll(iconLabel, nameLabel, nameField, spacer, countLabel);
   }
 
   /**
@@ -76,5 +103,69 @@ public class ListItemView extends HBox {
   public boolean isSelected() {
     return selected;
   }
+  // ===== AI-GENERATED END =====
+
+  /**
+   * Sets the callback to invoke when the list name is renamed.
+   *
+   * @param callback function that receives (oldName, newName)
+   */
+  public void setOnRename(BiConsumer<String, String> callback) {
+    this.renameCallback = callback;
+  }
+
+  /**
+   * Starts inline editing mode for the list name.
+   */
+  private void startEditing() {
+    if (isEditing) {
+      return; // Already editing
+    }
+
+    isEditing = true;
+    nameLabel.setVisible(false);
+    nameLabel.setManaged(false);
+    nameField.setText(currentName);
+    nameField.setVisible(true);
+    nameField.setManaged(true);
+    nameField.selectAll();
+    nameField.requestFocus();
+  }
+
+  /**
+   * Finishes inline editing mode.
+   *
+   * @param commit true to save changes, false to cancel
+   */
+  private void finishEditing(boolean commit) {
+    if (!isEditing) {
+      return; // Not editing
+    }
+
+    isEditing = false;
+    String newName = nameField.getText().trim();
+
+    // Switch back to label
+    nameField.setVisible(false);
+    nameField.setManaged(false);
+    nameLabel.setVisible(true);
+    nameLabel.setManaged(true);
+
+    // If committing and name changed, invoke callback
+    if (commit && !newName.equals(currentName) && renameCallback != null) {
+      String oldName = currentName;
+      renameCallback.accept(oldName, newName);
+      // Note: callback should update currentName and nameLabel if rename succeeds
+    }
+  }
+
+  /**
+   * Updates the displayed name (called by controller after successful rename).
+   *
+   * @param newName the new name to display
+   */
+  public void updateName(String newName) {
+    this.currentName = newName;
+    this.nameLabel.setText(newName);
+  }
 }
-// ===== AI-GENERATED END =====
