@@ -398,6 +398,7 @@ public class MainController {
 
     // Add list header
     ListHeaderView header = new ListHeaderView(list.getName());
+    header.setOnRename((oldName, newName) -> handleListHeaderRename(list, header, oldName, newName));
 
     // Create scrollable area for items
     VBox itemsContainer = new VBox(5); // 5px spacing between items
@@ -415,6 +416,7 @@ public class MainController {
     scrollPane.setFitToWidth(true);
     scrollPane.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
     scrollPane.setFocusTraversable(false); // Prevent focus border on empty scroll area
+    scrollPane.setStyle("-fx-background-color: transparent; -fx-border-color: transparent;"); // Remove default border
 
     contentContainer.getChildren().addAll(header, scrollPane);
 
@@ -449,5 +451,19 @@ public class MainController {
       groupView.updateName(group.getName());
     }
     // If rename failed (validation error), groupView will revert to old name automatically
+  }
+
+  /**
+   * Handles rename request for a list from the header in the main content area.
+   */
+  private void handleListHeaderRename(GroceryList list, ListHeaderView headerView, String oldName, String newName) {
+    boolean success = appStateService.renameList(list, newName);
+    if (success) {
+      // Update header to reflect new name
+      headerView.updateName(list.getName());
+      // Refresh sidebar to show updated name there too
+      loadSidebar();
+    }
+    // If rename failed (validation error), headerView will revert to old name automatically
   }
 }
