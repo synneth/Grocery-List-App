@@ -423,4 +423,89 @@ public class AppStateService {
   public void clearSelection() {
     this.selectedList = null;
   }
+
+  /**
+   * Renames a grocery list.
+   *
+   * <p>The new name must meet the same validation requirements as when creating a list: 1-40
+   * characters, not empty/whitespace, and unique across all lists. State is automatically saved
+   * after successful rename.
+   *
+   * @param list the list to rename
+   * @param newName the new name for the list
+   * @return true if rename was successful, false if validation failed
+   * @throws IllegalArgumentException if list is null
+   */
+  public boolean renameList(GroceryList list, String newName) {
+    if (list == null) {
+      throw new IllegalArgumentException("List cannot be null");
+    }
+
+    // Validate new name
+    if (newName == null || newName.trim().isEmpty()) {
+      return false;
+    }
+    if (newName.length() > 40) {
+      return false;
+    }
+
+    // Check uniqueness (excluding the list being renamed)
+    String trimmedName = newName.trim();
+    for (GroceryList otherList : ungroupedLists) {
+      if (otherList != list && otherList.getName().equals(trimmedName)) {
+        return false;
+      }
+    }
+    for (Group group : groups) {
+      for (GroceryList otherList : group.getLists()) {
+        if (otherList != list && otherList.getName().equals(trimmedName)) {
+          return false;
+        }
+      }
+    }
+
+    // Apply rename and save
+    list.setName(trimmedName);
+    saveData();
+    return true;
+  }
+
+  /**
+   * Renames a group.
+   *
+   * <p>The new name must meet the same validation requirements as when creating a group: 1-40
+   * characters, not empty/whitespace, and unique across all groups. State is automatically saved
+   * after successful rename.
+   *
+   * @param group the group to rename
+   * @param newName the new name for the group
+   * @return true if rename was successful, false if validation failed
+   * @throws IllegalArgumentException if group is null
+   */
+  public boolean renameGroup(Group group, String newName) {
+    if (group == null) {
+      throw new IllegalArgumentException("Group cannot be null");
+    }
+
+    // Validate new name
+    if (newName == null || newName.trim().isEmpty()) {
+      return false;
+    }
+    if (newName.length() > 40) {
+      return false;
+    }
+
+    // Check uniqueness (excluding the group being renamed)
+    String trimmedName = newName.trim();
+    for (Group otherGroup : groups) {
+      if (otherGroup != group && otherGroup.getName().equals(trimmedName)) {
+        return false;
+      }
+    }
+
+    // Apply rename and save
+    group.setName(trimmedName);
+    saveData();
+    return true;
+  }
 }
