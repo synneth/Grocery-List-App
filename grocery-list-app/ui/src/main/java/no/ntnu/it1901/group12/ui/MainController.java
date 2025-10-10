@@ -414,6 +414,7 @@ public class MainController {
     ScrollPane scrollPane = new ScrollPane(itemsContainer);
     scrollPane.setFitToWidth(true);
     scrollPane.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
+    scrollPane.setFocusTraversable(false); // Prevent focus border on empty scroll area
 
     contentContainer.getChildren().addAll(header, scrollPane);
 
