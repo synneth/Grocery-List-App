@@ -1,6 +1,7 @@
 package no.ntnu.it1901.group12.ui.components;
 
 import java.util.function.BiConsumer;
+import javafx.beans.value.ChangeListener;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Label;
@@ -33,6 +34,14 @@ public class ListItemView extends HBox {
   private String currentName;
   private BiConsumer<String, String> renameCallback; // (oldName, newName) -> void
   private boolean isEditing = false;
+
+  // Focus listener for auto-save when clicking elsewhere
+  private final ChangeListener<Boolean> focusListener = (obs, wasFocused, isNowFocused) -> {
+    if (wasFocused && !isNowFocused && isEditing) {
+      // Lost focus while editing - auto-save
+      finishEditing(true);
+    }
+  };
 
   /**
    * Constructs a new ListItemView with the specified list name and item count.
@@ -130,6 +139,9 @@ public class ListItemView extends HBox {
     nameField.setManaged(true);
     nameField.selectAll();
     nameField.requestFocus();
+
+    // Add focus listener for auto-save when clicking elsewhere
+    nameField.focusedProperty().addListener(focusListener);
   }
 
   /**
@@ -143,6 +155,10 @@ public class ListItemView extends HBox {
     }
 
     isEditing = false;
+
+    // Remove focus listener to prevent double-firing
+    nameField.focusedProperty().removeListener(focusListener);
+
     String newName = nameField.getText().trim();
 
     // Switch back to label

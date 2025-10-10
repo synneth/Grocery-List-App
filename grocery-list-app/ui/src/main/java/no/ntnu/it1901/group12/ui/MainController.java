@@ -316,6 +316,9 @@ public class MainController {
           }
         });
 
+        // Set up rename callback
+        groupView.setOnRename((oldName, newName) -> handleGroupRename(group, groupView, oldName, newName));
+
         sidebarPane.getChildren().add(groupView);
         groupViewMap.put(groupView, group);
       }
@@ -333,6 +336,9 @@ public class MainController {
 
     // Set up click handler for list selection
     listView.setOnMouseClicked(event -> handleListSelection(listView, list));
+
+    // Set up rename callback
+    listView.setOnRename((oldName, newName) -> handleListRename(list, listView, oldName, newName));
 
     return listView;
   }
@@ -413,5 +419,34 @@ public class MainController {
 
     // Replace contentPane children
     contentPane.getChildren().add(contentContainer);
+  }
+
+  /**
+   * Handles rename request for a list.
+   */
+  private void handleListRename(GroceryList list, ListItemView listView, String oldName, String newName) {
+    boolean success = appStateService.renameList(list, newName);
+    if (success) {
+      // Update UI to reflect new name
+      listView.updateName(list.getName());
+      // Refresh content area if this list is selected (to update header)
+      if (appStateService.getSelectedList().isPresent() &&
+          appStateService.getSelectedList().get().equals(list)) {
+        refreshContentArea();
+      }
+    }
+    // If rename failed (validation error), listView will revert to old name automatically
+  }
+
+  /**
+   * Handles rename request for a group.
+   */
+  private void handleGroupRename(Group group, GroupItemView groupView, String oldName, String newName) {
+    boolean success = appStateService.renameGroup(group, newName);
+    if (success) {
+      // Update UI to reflect new name
+      groupView.updateName(group.getName());
+    }
+    // If rename failed (validation error), groupView will revert to old name automatically
   }
 }
