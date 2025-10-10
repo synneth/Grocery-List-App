@@ -27,8 +27,8 @@
     <!-- Left sidebar (30% width) -->
     <VBox spacing="0">
         <!-- Scrollable navigation area (takes remaining space) -->
-        <ScrollPane fx:id="sidebarScrollPane" fitToWidth="true" VBox.vgrow="ALWAYS">
-            <VBox fx:id="sidebarPane" styleClass="sidebar">
+        <ScrollPane fx:id="sidebarScrollPane" fitToWidth="true" VBox.vgrow="ALWAYS" focusTraversable="false" style="-fx-focus-color: transparent; -fx-faint-focus-color: transparent;">
+            <VBox fx:id="sidebarPane" styleClass="sidebar" focusTraversable="false">
                 <!-- Sidebar content will be populated by MainController -->
             </VBox>
         </ScrollPane>
