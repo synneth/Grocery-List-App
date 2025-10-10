@@ -170,8 +170,8 @@ public class MainController {
     appStateService.selectList(newList);
     loadSidebar();
     refreshContentArea();
-    // Defer scrolling until after UI layout completes
-    Platform.runLater(() -> scrollToList(newList));
+    // Defer scrolling until after UI layout completes (double runLater for slower environments)
+    Platform.runLater(() -> Platform.runLater(() -> scrollToList(newList)));
   }
 
   /**
@@ -181,8 +181,8 @@ public class MainController {
     String name = generateUntitledGroupName();
     Group newGroup = appStateService.addGroup(name);
     loadSidebar();
-    // Defer scrolling until after UI layout completes
-    Platform.runLater(() -> scrollToGroup(newGroup));
+    // Defer scrolling until after UI layout completes (double runLater for slower environments)
+    Platform.runLater(() -> Platform.runLater(() -> scrollToGroup(newGroup)));
   }
 
   /**
