@@ -73,6 +73,11 @@ public class MainController {
   public void setAppStateService(AppStateService appStateService) {
     this.appStateService = appStateService;
     setupSidebarButtons();
+
+    // Allow clicking empty space to end inline editing
+    makeBackgroundFocusable(contentPane);
+    makeBackgroundFocusable(sidebarPane);
+
     loadSidebar();
     refreshContentArea();
   }
@@ -160,6 +165,20 @@ public class MainController {
     return button;
   }
   // ===== AI-GENERATED END =====
+
+  /**
+   * Makes a region focusable to allow clicking empty space to end inline editing.
+   *
+   * <p>The region is focusable but shows no visible focus indicator. When clicked, it requests
+   * focus, which causes any active TextField to lose focus and trigger its auto-save mechanism.
+   *
+   * @param region the region to make focusable
+   */
+  private void makeBackgroundFocusable(javafx.scene.layout.Region region) {
+    region.setFocusTraversable(true);
+    region.setStyle("-fx-focus-color: transparent;");
+    region.setOnMouseClicked(e -> region.requestFocus());
+  }
 
   /**
    * Handles "New List" button click - creates a new ungrouped list.

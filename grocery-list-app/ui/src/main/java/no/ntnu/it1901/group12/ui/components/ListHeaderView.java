@@ -47,7 +47,10 @@ public class ListHeaderView extends HBox {
     // Name label (shown when not editing)
     nameLabel = new Label(listName);
     nameLabel.setStyle("-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: #202020; -fx-cursor: hand;");
-    nameLabel.setOnMouseClicked(e -> startEditing());
+    nameLabel.setOnMouseClicked(e -> {
+      e.consume(); // Prevent event from bubbling to parent
+      startEditing();
+    });
 
     // Name text field (shown when editing)
     nameField = new TextField(listName);
