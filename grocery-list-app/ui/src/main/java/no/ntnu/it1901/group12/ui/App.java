@@ -20,7 +20,8 @@ public class App extends Application {
   private static final String APP_TITLE = "Grocery List";
   private static final int DEFAULT_WIDTH = 1024;
   private static final int DEFAULT_HEIGHT = 768;
-  private static final String DATA_FILE_PATH = "./data/app-state.json";
+  // Store data in project root (one level up from ui module)
+  private static final String DATA_FILE_PATH = "../data/app-state.json";
 
   /**
    * Starts the JavaFX application.

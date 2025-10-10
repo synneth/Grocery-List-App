@@ -73,6 +73,11 @@ public class MainController {
   public void setAppStateService(AppStateService appStateService) {
     this.appStateService = appStateService;
     setupSidebarButtons();
+
+    // Allow clicking empty space to end inline editing
+    makeBackgroundFocusable(contentPane);
+    makeBackgroundFocusable(sidebarPane);
+
     loadSidebar();
     refreshContentArea();
   }
@@ -160,6 +165,20 @@ public class MainController {
     return button;
   }
   // ===== AI-GENERATED END =====
+
+  /**
+   * Makes a region focusable to allow clicking empty space to end inline editing.
+   *
+   * <p>The region is focusable but shows no visible focus indicator. When clicked, it requests
+   * focus, which causes any active TextField to lose focus and trigger its auto-save mechanism.
+   *
+   * @param region the region to make focusable
+   */
+  private void makeBackgroundFocusable(javafx.scene.layout.Region region) {
+    region.setFocusTraversable(true);
+    region.setStyle("-fx-focus-color: transparent;");
+    region.setOnMouseClicked(e -> region.requestFocus());
+  }
 
   /**
    * Handles "New List" button click - creates a new ungrouped list.
@@ -316,6 +335,9 @@ public class MainController {
           }
         });
 
+        // Set up rename callback
+        groupView.setOnRename((oldName, newName) -> handleGroupRename(group, groupView, oldName, newName));
+
         sidebarPane.getChildren().add(groupView);
         groupViewMap.put(groupView, group);
       }
@@ -333,6 +355,9 @@ public class MainController {
 
     // Set up click handler for list selection
     listView.setOnMouseClicked(event -> handleListSelection(listView, list));
+
+    // Set up rename callback
+    listView.setOnRename((oldName, newName) -> handleListRename(list, listView, oldName, newName));
 
     return listView;
   }
@@ -392,6 +417,7 @@ public class MainController {
 
     // Add list header
     ListHeaderView header = new ListHeaderView(list.getName());
+    header.setOnRename((oldName, newName) -> handleListHeaderRename(list, header, oldName, newName));
 
     // Create scrollable area for items
     VBox itemsContainer = new VBox(5); // 5px spacing between items
@@ -408,10 +434,55 @@ public class MainController {
     ScrollPane scrollPane = new ScrollPane(itemsContainer);
     scrollPane.setFitToWidth(true);
     scrollPane.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
+    scrollPane.setFocusTraversable(false); // Prevent focus border on empty scroll area
+    scrollPane.setStyle("-fx-background-color: transparent; -fx-border-color: transparent;"); // Remove default border
 
     contentContainer.getChildren().addAll(header, scrollPane);
 
     // Replace contentPane children
     contentPane.getChildren().add(contentContainer);
+  }
+
+  /**
+   * Handles rename request for a list.
+   */
+  private void handleListRename(GroceryList list, ListItemView listView, String oldName, String newName) {
+    boolean success = appStateService.renameList(list, newName);
+    if (success) {
+      // Update UI to reflect new name
+      listView.updateName(list.getName());
+      // Refresh content area if this list is selected (to update header)
+      if (appStateService.getSelectedList().isPresent() &&
+          appStateService.getSelectedList().get().equals(list)) {
+        refreshContentArea();
+      }
+    }
+    // If rename failed (validation error), listView will revert to old name automatically
+  }
+
+  /**
+   * Handles rename request for a group.
+   */
+  private void handleGroupRename(Group group, GroupItemView groupView, String oldName, String newName) {
+    boolean success = appStateService.renameGroup(group, newName);
+    if (success) {
+      // Update UI to reflect new name
+      groupView.updateName(group.getName());
+    }
+    // If rename failed (validation error), groupView will revert to old name automatically
+  }
+
+  /**
+   * Handles rename request for a list from the header in the main content area.
+   */
+  private void handleListHeaderRename(GroceryList list, ListHeaderView headerView, String oldName, String newName) {
+    boolean success = appStateService.renameList(list, newName);
+    if (success) {
+      // Update header to reflect new name
+      headerView.updateName(list.getName());
+      // Refresh sidebar to show updated name there too
+      loadSidebar();
+    }
+    // If rename failed (validation error), headerView will revert to old name automatically
   }
 }

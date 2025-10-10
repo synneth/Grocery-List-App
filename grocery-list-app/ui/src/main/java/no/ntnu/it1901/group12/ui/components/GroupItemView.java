@@ -1,8 +1,12 @@
 package no.ntnu.it1901.group12.ui.components;
 
+import java.util.function.BiConsumer;
+import javafx.beans.value.ChangeListener;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Label;
+import javafx.scene.control.TextField;
+import javafx.scene.input.KeyCode;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
@@ -10,16 +14,29 @@ import javafx.scene.layout.VBox;
 import no.ntnu.it1901.group12.ui.FontAwesomeIcon;
 import no.ntnu.it1901.group12.ui.FontAwesomeIcons;
 
-// ===== AI-GENERATED START =====
 /**
  * A custom JavaFX component that displays a collapsible group containing grocery lists.
  *
  * <p>When expanded, child ListItemView components are shown below, indented to the right.
- *
- * <p>This component was created through iterative collaboration with Claude Code,
- * refining the layout and styling through back-and-forth discussion.
  */
 public class GroupItemView extends VBox {
+  private Label nameLabel;
+  private TextField nameField;
+  private String currentName;
+  private BiConsumer<String, String> renameCallback; // (oldName, newName) -> void
+  private boolean isEditing = false;
+
+  // Focus listener for auto-save when clicking elsewhere
+  private final ChangeListener<Boolean> focusListener = (obs, wasFocused, isNowFocused) -> {
+    if (wasFocused && !isNowFocused && isEditing) {
+      // Lost focus while editing - auto-save
+      finishEditing(true);
+    }
+  };
+
+  // ===== AI-GENERATED START =====
+  // This layout and styling was created through iterative collaboration with Claude Code,
+  // refining the visual design through back-and-forth discussion.
   private final HBox headerRow;
   private final Label chevronLabel;
   private final VBox childrenContainer;
@@ -31,6 +48,7 @@ public class GroupItemView extends VBox {
    * @param groupName the name of the group
    */
   public GroupItemView(String groupName) {
+    this.currentName = groupName;
     setSpacing(0);
 
     // Header row (folder icon, group name, chevron)
@@ -45,9 +63,29 @@ public class GroupItemView extends VBox {
     Label folderIcon = FontAwesomeIcon.createIcon(FontAwesomeIcons.FOLDER, 14);
     folderIcon.setStyle("-fx-text-fill: #606060;");
 
-    // Group name
-    Label nameLabel = new Label(groupName);
+    // Group name label (shown when not editing)
+    nameLabel = new Label(groupName);
     nameLabel.setStyle("-fx-font-size: 14px; -fx-text-fill: #202020;");
+    nameLabel.setOnMouseClicked(e -> {
+      e.consume(); // Prevent expand/collapse when clicking name
+      startEditing();
+    });
+
+    // Group name text field (shown when editing)
+    nameField = new TextField(groupName);
+    nameField.setStyle("-fx-font-size: 14px;");
+    nameField.setVisible(false);
+    nameField.setManaged(false);
+    HBox.setHgrow(nameField, Priority.ALWAYS);
+
+    // Set up text field event handlers
+    nameField.setOnKeyPressed(e -> {
+      if (e.getCode() == KeyCode.ENTER) {
+        finishEditing(true);
+      } else if (e.getCode() == KeyCode.ESCAPE) {
+        finishEditing(false);
+      }
+    });
 
     // Spacer to push chevron to the right
     Region spacer = new Region();
@@ -57,7 +95,7 @@ public class GroupItemView extends VBox {
     chevronLabel = FontAwesomeIcon.createIcon(FontAwesomeIcons.CHEVRON_RIGHT, 12);
     chevronLabel.setStyle("-fx-text-fill: #808080;");
 
-    headerRow.getChildren().addAll(folderIcon, nameLabel, spacer, chevronLabel);
+    headerRow.getChildren().addAll(folderIcon, nameLabel, nameField, spacer, chevronLabel);
 
     // Container for child list items (starts hidden)
     childrenContainer = new VBox();
@@ -65,8 +103,12 @@ public class GroupItemView extends VBox {
     childrenContainer.setManaged(false);
     childrenContainer.setPadding(new Insets(0, 0, 0, 28)); // Indent child lists
 
-    // Click handler to toggle expand/collapse
-    headerRow.setOnMouseClicked(event -> setExpanded(!expanded));
+    // Click handler to toggle expand/collapse (only on non-name elements)
+    headerRow.setOnMouseClicked(event -> {
+      if (!isEditing && event.getTarget() != nameLabel && event.getTarget() != nameField) {
+        setExpanded(!expanded);
+      }
+    });
 
     getChildren().addAll(headerRow, childrenContainer);
   }
@@ -111,5 +153,76 @@ public class GroupItemView extends VBox {
   public void clearListItems() {
     childrenContainer.getChildren().clear();
   }
+  // ===== AI-GENERATED END =====
+
+  /**
+   * Sets the callback to invoke when the group name is renamed.
+   *
+   * @param callback function that receives (oldName, newName)
+   */
+  public void setOnRename(BiConsumer<String, String> callback) {
+    this.renameCallback = callback;
+  }
+
+  /**
+   * Starts inline editing mode for the group name.
+   */
+  private void startEditing() {
+    if (isEditing) {
+      return; // Already editing
+    }
+
+    isEditing = true;
+    nameLabel.setVisible(false);
+    nameLabel.setManaged(false);
+    nameField.setText(currentName);
+    nameField.setVisible(true);
+    nameField.setManaged(true);
+    nameField.selectAll();
+    nameField.requestFocus();
+
+    // Add focus listener for auto-save when clicking elsewhere
+    nameField.focusedProperty().addListener(focusListener);
+  }
+
+  /**
+   * Finishes inline editing mode.
+   *
+   * @param commit true to save changes, false to cancel
+   */
+  private void finishEditing(boolean commit) {
+    if (!isEditing) {
+      return; // Not editing
+    }
+
+    isEditing = false;
+
+    // Remove focus listener to prevent double-firing
+    nameField.focusedProperty().removeListener(focusListener);
+
+    String newName = nameField.getText().trim();
+
+    // Switch back to label
+    nameField.setVisible(false);
+    nameField.setManaged(false);
+    nameLabel.setVisible(true);
+    nameLabel.setManaged(true);
+
+    // If committing and name changed, invoke callback
+    if (commit && !newName.equals(currentName) && renameCallback != null) {
+      String oldName = currentName;
+      renameCallback.accept(oldName, newName);
+      // Note: callback should update currentName and nameLabel if rename succeeds
+    }
+  }
+
+  /**
+   * Updates the displayed name (called by controller after successful rename).
+   *
+   * @param newName the new name to display
+   */
+  public void updateName(String newName) {
+    this.currentName = newName;
+    this.nameLabel.setText(newName);
+  }
 }
-// ===== AI-GENERATED END =====
