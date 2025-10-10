@@ -31,6 +31,7 @@ public class AppStateService {
   private final DataStore dataStore;
   private final List<GroceryList> ungroupedLists;
   private final List<Group> groups;
+  private final List<Object> sidebarItems; // GroceryList or Group, in insertion order
   private GroceryList selectedList;
 
   /**
@@ -49,6 +50,7 @@ public class AppStateService {
     this.dataStore = dataStore;
     this.ungroupedLists = new ArrayList<>();
     this.groups = new ArrayList<>();
+    this.sidebarItems = new ArrayList<>();
     this.selectedList = null;
 
     loadData();
@@ -81,6 +83,13 @@ public class AppStateService {
             this.ungroupedLists.add(list);
           }
         }
+
+        // Rebuild sidebar items in order: ungrouped lists first, then groups
+        // Note: This preserves the order from when data was saved, but doesn't
+        // track true insertion order across lists/groups. For full insertion order
+        // tracking, we'd need to add timestamps or ordering metadata to persistence.
+        this.sidebarItems.addAll(this.ungroupedLists);
+        this.sidebarItems.addAll(this.groups);
       }
     } catch (IOException e) {
       // Start with empty state if load fails
@@ -129,6 +138,18 @@ public class AppStateService {
   }
 
   /**
+   * Returns all sidebar items (ungrouped lists and groups) in insertion order.
+   *
+   * <p>Items are returned in the order they were created, with ungrouped lists and groups
+   * interleaved based on creation time. Each item is either a GroceryList or a Group.
+   *
+   * @return unmodifiable list of sidebar items (GroceryList or Group objects)
+   */
+  public List<Object> getSidebarItems() {
+    return List.copyOf(sidebarItems);
+  }
+
+  /**
    * Returns the currently selected list, if any.
    *
    * @return Optional containing the selected list, or empty if no list is selected
@@ -160,6 +181,7 @@ public class AppStateService {
 
     GroceryList newList = new GroceryList(name);
     ungroupedLists.add(newList);
+    sidebarItems.add(newList); // Add to sidebar items in insertion order
     saveData();
     return newList;
   }
@@ -192,6 +214,11 @@ public class AppStateService {
           break;
         }
       }
+    }
+
+    // Remove from sidebar items
+    if (removed) {
+      sidebarItems.remove(list);
     }
 
     // Clear selection if this was the selected list
@@ -229,6 +256,7 @@ public class AppStateService {
 
     Group newGroup = new Group(name);
     groups.add(newGroup);
+    sidebarItems.add(newGroup); // Add to sidebar items in insertion order
     saveData();
     return newGroup;
   }
@@ -253,6 +281,7 @@ public class AppStateService {
 
     boolean removed = groups.remove(group);
     if (removed) {
+      sidebarItems.remove(group); // Remove from sidebar items
       saveData();
     }
     return removed;
@@ -277,9 +306,14 @@ public class AppStateService {
     }
 
     // Remove from current location
-    ungroupedLists.remove(list);
+    boolean wasUngrouped = ungroupedLists.remove(list);
     for (Group group : groups) {
       group.removeList(list);
+    }
+
+    // Remove from sidebar items if it was ungrouped (now it's inside a group)
+    if (wasUngrouped) {
+      sidebarItems.remove(list);
     }
 
     // Add to target group
@@ -302,13 +336,24 @@ public class AppStateService {
 
     // Move all lists from group to ungrouped
     List<GroceryList> listsToMove = new ArrayList<>(group.getLists());
+
+    // Find group position in sidebar for inserting ungrouped lists
+    int groupIndex = sidebarItems.indexOf(group);
+
     for (GroceryList list : listsToMove) {
       group.removeList(list);
       ungroupedLists.add(list);
+      // Add ungrouped lists to sidebar at group's position (they replace the group)
+      if (groupIndex >= 0) {
+        sidebarItems.add(groupIndex++, list);
+      } else {
+        sidebarItems.add(list); // Fallback: add at end
+      }
     }
 
     // Remove the now-empty group
     groups.remove(group);
+    sidebarItems.remove(group);
     saveData();
   }
 

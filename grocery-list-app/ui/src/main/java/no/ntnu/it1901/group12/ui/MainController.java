@@ -2,8 +2,16 @@ package no.ntnu.it1901.group12.ui;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import javafx.application.Platform;
 import javafx.fxml.FXML;
+import javafx.geometry.Pos;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import no.ntnu.it1901.group12.core.model.GroceryItem;
@@ -29,6 +37,12 @@ public class MainController {
 
   @FXML
   private StackPane contentPane;
+
+  @FXML
+  private HBox sidebarButtonBar;
+
+  @FXML
+  private ScrollPane sidebarScrollPane;
 
   private AppStateService appStateService;
 
@@ -58,8 +72,208 @@ public class MainController {
    */
   public void setAppStateService(AppStateService appStateService) {
     this.appStateService = appStateService;
+    setupSidebarButtons();
     loadSidebar();
     refreshContentArea();
+  }
+
+  // ===== AI-GENERATED START =====
+  /**
+   * Creates and configures the sidebar action buttons.
+   *
+   * <p>This button creation and styling was developed through iterative collaboration
+   * with Claude Code, refining the layout and styling through back-and-forth discussion.
+   */
+  private void setupSidebarButtons() {
+    // Create "New Group" button
+    Button newGroupButton = createActionButton(
+        FontAwesomeIcons.PLUS_FOLDER,
+        "New group",
+        this::handleNewGroup
+    );
+
+    // Create "New List" button
+    Button newListButton = createActionButton(
+        FontAwesomeIcons.PLUS_LIST,
+        "New list",
+        this::handleNewList
+    );
+
+    // Add buttons to button bar (equal width)
+    HBox.setHgrow(newGroupButton, Priority.ALWAYS);
+    HBox.setHgrow(newListButton, Priority.ALWAYS);
+    newGroupButton.setMaxWidth(Double.MAX_VALUE);
+    newListButton.setMaxWidth(Double.MAX_VALUE);
+
+    sidebarButtonBar.getChildren().addAll(newGroupButton, newListButton);
+  }
+
+  /**
+   * Creates a styled action button with icon and text.
+   */
+  private Button createActionButton(String iconCode, String text, Runnable action) {
+    // Create icon label
+    Label icon = FontAwesomeIcon.createIcon(iconCode, 14);
+    icon.setStyle("-fx-text-fill: #606060;");
+
+    // Create text label
+    Label label = new Label(text);
+    label.setStyle("-fx-font-size: 13px; -fx-text-fill: #606060;");
+
+    // Create button graphic (icon + text)
+    HBox graphic = new HBox(8, icon, label);
+    graphic.setAlignment(Pos.CENTER);
+
+    // Create button
+    Button button = new Button();
+    button.setGraphic(graphic);
+    button.setStyle(
+        "-fx-background-color: white; " +
+        "-fx-border-color: #d0d0d0; " +
+        "-fx-border-radius: 4; " +
+        "-fx-background-radius: 4; " +
+        "-fx-padding: 8 16; " +
+        "-fx-cursor: hand;"
+    );
+
+    // Set hover style
+    button.setOnMouseEntered(e -> button.setStyle(
+        "-fx-background-color: #f5f5f5; " +
+        "-fx-border-color: #b0b0b0; " +
+        "-fx-border-radius: 4; " +
+        "-fx-background-radius: 4; " +
+        "-fx-padding: 8 16; " +
+        "-fx-cursor: hand;"
+    ));
+    button.setOnMouseExited(e -> button.setStyle(
+        "-fx-background-color: white; " +
+        "-fx-border-color: #d0d0d0; " +
+        "-fx-border-radius: 4; " +
+        "-fx-background-radius: 4; " +
+        "-fx-padding: 8 16; " +
+        "-fx-cursor: hand;"
+    ));
+
+    // Set click handler
+    button.setOnAction(e -> action.run());
+
+    return button;
+  }
+  // ===== AI-GENERATED END =====
+
+  /**
+   * Handles "New List" button click - creates a new ungrouped list.
+   */
+  private void handleNewList() {
+    String name = generateUntitledListName();
+    GroceryList newList = appStateService.addList(name);
+    appStateService.selectList(newList);
+    loadSidebar();
+    refreshContentArea();
+    // Defer scrolling until after UI layout completes
+    Platform.runLater(() -> scrollToList(newList));
+  }
+
+  /**
+   * Handles "New Group" button click - creates a new group.
+   */
+  private void handleNewGroup() {
+    String name = generateUntitledGroupName();
+    Group newGroup = appStateService.addGroup(name);
+    loadSidebar();
+    // Defer scrolling until after UI layout completes
+    Platform.runLater(() -> scrollToGroup(newGroup));
+  }
+
+  /**
+   * Generates a unique "Untitled list X" name.
+   */
+  private String generateUntitledListName() {
+    Pattern pattern = Pattern.compile("^Untitled list (\\d+)$");
+    int maxNumber = 0;
+
+    // Check ungrouped lists
+    for (GroceryList list : appStateService.getUngroupedLists()) {
+      Matcher matcher = pattern.matcher(list.getName());
+      if (matcher.matches()) {
+        maxNumber = Math.max(maxNumber, Integer.parseInt(matcher.group(1)));
+      }
+    }
+
+    // Check lists in groups
+    for (Group group : appStateService.getGroups()) {
+      for (GroceryList list : group.getLists()) {
+        Matcher matcher = pattern.matcher(list.getName());
+        if (matcher.matches()) {
+          maxNumber = Math.max(maxNumber, Integer.parseInt(matcher.group(1)));
+        }
+      }
+    }
+
+    return "Untitled list " + (maxNumber + 1);
+  }
+
+  /**
+   * Generates a unique "Untitled group X" name.
+   */
+  private String generateUntitledGroupName() {
+    Pattern pattern = Pattern.compile("^Untitled group (\\d+)$");
+    int maxNumber = 0;
+
+    for (Group group : appStateService.getGroups()) {
+      Matcher matcher = pattern.matcher(group.getName());
+      if (matcher.matches()) {
+        maxNumber = Math.max(maxNumber, Integer.parseInt(matcher.group(1)));
+      }
+    }
+
+    return "Untitled group " + (maxNumber + 1);
+  }
+
+  /**
+   * Scrolls sidebar to make the given list visible.
+   */
+  private void scrollToList(GroceryList list) {
+    for (Map.Entry<ListItemView, GroceryList> entry : listViewMap.entrySet()) {
+      if (entry.getValue().equals(list)) {
+        scrollToNode(entry.getKey());
+        return;
+      }
+    }
+  }
+
+  /**
+   * Scrolls sidebar to make the given group visible.
+   */
+  private void scrollToGroup(Group group) {
+    for (Map.Entry<GroupItemView, Group> entry : groupViewMap.entrySet()) {
+      if (entry.getValue().equals(group)) {
+        scrollToNode(entry.getKey());
+        return;
+      }
+    }
+  }
+
+  /**
+   * Scrolls sidebar to make a specific node fully visible.
+   */
+  private void scrollToNode(javafx.scene.Node node) {
+    double contentHeight = sidebarScrollPane.getContent().getBoundsInLocal().getHeight();
+    double viewportHeight = sidebarScrollPane.getViewportBounds().getHeight();
+
+    // Get node position (bottom edge)
+    double nodeBottom = node.getBoundsInParent().getMaxY();
+
+    // Calculate scroll position to show node at bottom of viewport
+    double targetScroll = nodeBottom - viewportHeight;
+
+    // Clamp to valid range [0, contentHeight - viewportHeight]
+    double maxScroll = contentHeight - viewportHeight;
+    targetScroll = Math.max(0, Math.min(targetScroll, maxScroll));
+
+    // Convert to vvalue (0.0 to 1.0)
+    double vvalue = maxScroll > 0 ? targetScroll / maxScroll : 0;
+    sidebarScrollPane.setVvalue(vvalue);
   }
 
   /**
@@ -70,38 +284,41 @@ public class MainController {
     listViewMap.clear();
     groupViewMap.clear();
 
-    // Add ungrouped lists
-    for (GroceryList list : appStateService.getUngroupedLists()) {
-      ListItemView listView = createListItemView(list);
-      sidebarPane.getChildren().add(listView);
-      listViewMap.put(listView, list);
-    }
-
-    // Add groups with their lists
-    for (Group group : appStateService.getGroups()) {
-      GroupItemView groupView = new GroupItemView(group.getName());
-
-      // Add lists within this group
-      for (GroceryList list : group.getLists()) {
+    // Add sidebar items in insertion order (lists and groups interleaved)
+    for (Object item : appStateService.getSidebarItems()) {
+      if (item instanceof GroceryList) {
+        // Ungrouped list
+        GroceryList list = (GroceryList) item;
         ListItemView listView = createListItemView(list);
-        groupView.addListItem(listView);
+        sidebarPane.getChildren().add(listView);
         listViewMap.put(listView, list);
-      }
+      } else if (item instanceof Group) {
+        // Group
+        Group group = (Group) item;
+        GroupItemView groupView = new GroupItemView(group.getName());
 
-      // Restore expanded state (defaults to collapsed)
-      boolean expanded = groupExpandedState.getOrDefault(group, false);
-      groupView.setExpanded(expanded);
-
-      // Set up expand/collapse handler
-      groupView.setOnMouseClicked(event -> {
-        if (event.getTarget() == groupView ||
-            ((javafx.scene.Node) event.getTarget()).getParent() == groupView) {
-          handleGroupToggle(groupView, group);
+        // Add lists within this group
+        for (GroceryList list : group.getLists()) {
+          ListItemView listView = createListItemView(list);
+          groupView.addListItem(listView);
+          listViewMap.put(listView, list);
         }
-      });
 
-      sidebarPane.getChildren().add(groupView);
-      groupViewMap.put(groupView, group);
+        // Restore expanded state (defaults to collapsed)
+        boolean expanded = groupExpandedState.getOrDefault(group, false);
+        groupView.setExpanded(expanded);
+
+        // Set up expand/collapse handler
+        groupView.setOnMouseClicked(event -> {
+          if (event.getTarget() == groupView ||
+              ((javafx.scene.Node) event.getTarget()).getParent() == groupView) {
+            handleGroupToggle(groupView, group);
+          }
+        });
+
+        sidebarPane.getChildren().add(groupView);
+        groupViewMap.put(groupView, group);
+      }
     }
 
     // Update selection highlighting
