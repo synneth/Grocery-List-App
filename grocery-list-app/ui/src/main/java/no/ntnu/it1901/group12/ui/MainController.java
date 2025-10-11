@@ -58,6 +58,7 @@ public class MainController {
   // Edit panel for grocery items
   private EditPanelView editPanel;
   private boolean editPanelOpen = false;
+  private HBox mainLayout; // Wrapper for content and edit panel
 
   /**
    * Initializes the controller after FXML elements have been injected.
@@ -400,6 +401,11 @@ public class MainController {
    * Handles list selection when a list is clicked.
    */
   private void handleListSelection(ListItemView listView, GroceryList list) {
+    // Close edit panel when switching to a different list
+    if (editPanelOpen) {
+      closeEditPanel();
+    }
+
     appStateService.selectList(list);
     updateSelectionHighlight();
     refreshContentArea();
@@ -433,8 +439,12 @@ public class MainController {
     contentPane.getChildren().clear();
 
     if (appStateService.getSelectedList().isEmpty()) {
-      // No list selected - show empty state
-      contentPane.getChildren().add(new EmptyStateView());
+      // No list selected - show empty state wrapped in HBox for consistency
+      mainLayout = new HBox(0);
+      EmptyStateView emptyState = new EmptyStateView();
+      HBox.setHgrow(emptyState, Priority.ALWAYS);
+      mainLayout.getChildren().add(emptyState);
+      contentPane.getChildren().add(mainLayout);
     } else {
       // List selected - show its contents
       GroceryList selectedList = appStateService.getSelectedList().get();
@@ -446,8 +456,12 @@ public class MainController {
    * Displays the content of the given list in the content area.
    */
   private void displayListContent(GroceryList list) {
+    // Create main layout wrapper (for content + edit panel)
+    mainLayout = new HBox(0); // No spacing between content and panel
+
     // Create container for content
     VBox contentContainer = new VBox(10); // 10px spacing
+    HBox.setHgrow(contentContainer, Priority.ALWAYS); // Content expands to fill available space
 
     // Add list header
     ListHeaderView header = new ListHeaderView(list.getName());
@@ -457,17 +471,22 @@ public class MainController {
     VBox itemsContainer = new VBox(5); // 5px spacing between items
 
     for (GroceryItem item : list.getItems()) {
-      ItemRowView itemView = new ItemRowView(
-          item.getName(),
-          item.getQuantity(),
-          item.isChecked()
+      // Get or create ViewModel for this item (shared with EditPanelView)
+      GroceryItemViewModel viewModel = itemViewModelMap.computeIfAbsent(
+          item,
+          i -> new GroceryItemViewModel(i, appStateService)
       );
+
+      // Create ItemRowView with ViewModel (auto-binds for live updates)
+      ItemRowView itemView = new ItemRowView(viewModel);
 
       // Wire click handler to open edit panel (excluding checkbox clicks)
       itemView.setOnMouseClicked(event -> {
-        // TODO: Detect if click was on checkbox and skip opening panel
-        // For now, any click opens the panel
-        openEditPanelForItem(item, selectedList);
+        // Don't open panel if click was on checkbox (checkbox handles its own click via ViewModel)
+        if (event.getTarget() == itemView.getCheckboxIcon()) {
+          return; // Checkbox click already handled by ViewModel
+        }
+        openEditPanelForItem(item, list);
         event.consume();
       });
 
@@ -479,11 +498,22 @@ public class MainController {
     scrollPane.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
     scrollPane.setFocusTraversable(false); // Prevent focus border on empty scroll area
     scrollPane.setStyle("-fx-background-color: transparent; -fx-border-color: transparent;"); // Remove default border
+    VBox.setVgrow(scrollPane, Priority.ALWAYS); // Let scrollPane expand to fill available space
 
-    contentContainer.getChildren().addAll(header, scrollPane);
+    // Add "Add item" button at bottom
+    Button addItemButton = createActionButton(
+        FontAwesomeIcons.CIRCLE_PLUS,
+        "Add item",
+        () -> handleAddItem(list)
+    );
 
-    // Replace contentPane children
-    contentPane.getChildren().add(contentContainer);
+    contentContainer.getChildren().addAll(header, scrollPane, addItemButton);
+
+    // Add content container to main layout
+    mainLayout.getChildren().add(contentContainer);
+
+    // Add main layout to contentPane
+    contentPane.getChildren().add(mainLayout);
   }
 
   /**
@@ -495,8 +525,10 @@ public class MainController {
       // Update UI to reflect new name
       listView.updateName(list.getName());
       // Refresh content area if this list is selected (to update header)
+      // Skip refresh if edit panel is open to avoid destroying it
       if (appStateService.getSelectedList().isPresent() &&
-          appStateService.getSelectedList().get().equals(list)) {
+          appStateService.getSelectedList().get().equals(list) &&
+          !editPanelOpen) {
         refreshContentArea();
       }
     }
@@ -530,38 +562,61 @@ public class MainController {
   }
 
   /**
+   * Handles adding a new item to a list.
+   *
+   * @param list the list to add the item to
+   */
+  private void handleAddItem(GroceryList list) {
+    // Create new item with default name
+    GroceryItem newItem = new GroceryItem("New item");
+
+    // Add to list via service
+    appStateService.addItemToList(list, newItem);
+
+    // Update sidebar item count
+    updateListItemCount(list);
+
+    if (editPanelOpen) {
+      // Panel is open - just switch to new item (don't refresh UI to avoid destroying panel)
+      openEditPanelForItem(newItem, list);
+    } else {
+      // Panel is closed - refresh UI to show new item, then open panel
+      refreshContentArea();
+      openEditPanelForItem(newItem, list);
+    }
+  }
+
+  /**
    * Opens the edit panel for the given grocery item.
    *
    * @param item the item to edit
    * @param list the list containing the item
    */
   public void openEditPanelForItem(GroceryItem item, GroceryList list) {
-    if (editPanelOpen) {
-      closeEditPanel();
-    }
-
     // Get or create ViewModel for this item
     GroceryItemViewModel viewModel = itemViewModelMap.computeIfAbsent(
         item,
         i -> new GroceryItemViewModel(i, appStateService)
     );
 
-    // Create edit panel
-    editPanel = new EditPanelView(viewModel);
-    editPanel.setTranslateX(320); // Start off-screen
+    if (editPanelOpen) {
+      // Panel already open - just swap the ViewModel (instant switching)
+      editPanel.setViewModel(viewModel);
+    } else {
+      // Panel not open - create and show it with animation
+      editPanel = new EditPanelView(viewModel);
+      editPanel.setTranslateX(320); // Start off-screen to the right
 
-    // Wire chevron icon to close panel
-    editPanel.getChevronIcon().setOnMouseClicked(event -> closeEditPanel());
+      // Wire chevron icon to close panel
+      editPanel.getChevronIcon().setOnMouseClicked(event -> closeEditPanel());
 
-    // Add panel to content pane (on top of existing content)
-    contentPane.getChildren().add(editPanel);
+      // Add panel to main layout (content shrinks automatically)
+      mainLayout.getChildren().add(editPanel);
 
-    // Show panel with animation
-    editPanel.show();
-    editPanelOpen = true;
-
-    // Setup click-outside-to-close behavior
-    setupClickOutsideToClose();
+      // Show panel with animation
+      editPanel.show();
+      editPanelOpen = true;
+    }
   }
 
   /**
@@ -572,11 +627,11 @@ public class MainController {
       editPanel.hide();
       editPanelOpen = false;
 
-      // Remove panel from content pane after animation completes
+      // Remove panel from main layout after animation completes
       Platform.runLater(() -> {
         try {
           Thread.sleep(200); // Wait for animation to complete
-          contentPane.getChildren().remove(editPanel);
+          mainLayout.getChildren().remove(editPanel);
           editPanel = null;
         } catch (InterruptedException e) {
           Thread.currentThread().interrupt();
@@ -586,21 +641,19 @@ public class MainController {
   }
 
   /**
-   * Sets up click-outside-to-close behavior for the edit panel.
+   * Updates the item count for a specific list in the sidebar.
+   *
+   * @param list the list whose count should be updated
    */
-  private void setupClickOutsideToClose() {
-    contentPane.setOnMouseClicked(event -> {
-      if (editPanelOpen && !editPanel.contains(editPanel.sceneToLocal(event.getSceneX(), event.getSceneY()))) {
-        closeEditPanel();
+  private void updateListItemCount(GroceryList list) {
+    for (Map.Entry<ListItemView, GroceryList> entry : listViewMap.entrySet()) {
+      if (entry.getValue().equals(list)) {
+        entry.getKey().updateCount(list.getItemCount());
+        return;
       }
-    });
-
-    sidebarPane.setOnMouseClicked(event -> {
-      if (editPanelOpen) {
-        closeEditPanel();
-      }
-    });
+    }
   }
+
 }
 
 // ===== AI-GENERATED END =====

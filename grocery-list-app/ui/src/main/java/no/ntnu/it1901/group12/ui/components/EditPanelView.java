@@ -2,6 +2,7 @@ package no.ntnu.it1901.group12.ui.components;
 
 import javafx.animation.Interpolator;
 import javafx.animation.TranslateTransition;
+import javafx.beans.value.ChangeListener;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Label;
@@ -38,12 +39,13 @@ import no.ntnu.it1901.group12.ui.viewmodel.GroceryItemViewModel;
  */
 public class EditPanelView extends VBox {
 
-  private final GroceryItemViewModel viewModel;
+  private GroceryItemViewModel viewModel;
   private TextField nameField;
   private TextField quantityField;
   private Label purchasedIcon;
   private Label chevronIcon;
   private Label trashIcon;
+  private ChangeListener<Boolean> checkedListener;
 
   /**
    * Creates a new edit panel for the given item ViewModel.
@@ -198,10 +200,11 @@ public class EditPanelView extends VBox {
     nameField.textProperty().bindBidirectional(viewModel.nameProperty());
     quantityField.textProperty().bindBidirectional(viewModel.quantityProperty());
 
-    // Listen to checked property changes to update icon
-    viewModel.checkedProperty().addListener((observable, oldValue, newValue) -> {
+    // Listen to checked property changes to update icon (store listener for unbinding)
+    checkedListener = (observable, oldValue, newValue) -> {
       updatePurchasedIcon();
-    });
+    };
+    viewModel.checkedProperty().addListener(checkedListener);
 
     // Select all text in name field when panel opens
     nameField.selectAll();
@@ -296,5 +299,35 @@ public class EditPanelView extends VBox {
     transition.setInterpolator(Interpolator.EASE_BOTH);
     transition.play();
   }
+  // ===== AI-GENERATED END =====
+
+    /**
+   * Swaps the ViewModel for this panel, allowing instant switching between items.
+   *
+   * <p>This method unbinds from the old ViewModel, switches to the new one, and re-binds all
+   * form fields. This enables instant item switching without recreating the panel component.
+   *
+   * @param newViewModel the new ViewModel to bind to
+   * @throws IllegalArgumentException if newViewModel is null
+   */
+  public void setViewModel(GroceryItemViewModel newViewModel) {
+    if (newViewModel == null) {
+      throw new IllegalArgumentException("ViewModel cannot be null");
+    }
+
+    // Unbind from old ViewModel
+    nameField.textProperty().unbindBidirectional(viewModel.nameProperty());
+    quantityField.textProperty().unbindBidirectional(viewModel.quantityProperty());
+    viewModel.checkedProperty().removeListener(checkedListener);
+
+    // Switch to new ViewModel
+    this.viewModel = newViewModel;
+
+    // Re-bind to new ViewModel
+    setupBindings();
+
+    // Update purchased icon immediately to reflect new item's state
+    updatePurchasedIcon();
+  }
 }
-// ===== AI-GENERATED END =====
+
