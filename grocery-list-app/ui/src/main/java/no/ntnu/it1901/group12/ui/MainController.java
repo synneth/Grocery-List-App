@@ -2,6 +2,7 @@ package no.ntnu.it1901.group12.ui;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import javafx.application.Platform;
@@ -10,7 +11,10 @@ import javafx.geometry.Pos;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
+import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Label;
+import javafx.scene.control.Menu;
+import javafx.scene.control.MenuItem;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.input.KeyCode;
 import javafx.scene.layout.HBox;
@@ -57,6 +61,7 @@ public class MainController {
   private final Map<Group, Boolean> groupExpandedState = new HashMap<>();
   private final Map<GroceryItem, GroceryItemViewModel> itemViewModelMap = new HashMap<>();
   private final Map<GroceryItem, ItemRowView> itemRowViewMap = new HashMap<>();
+  private ContextMenu currentContextMenu; // Track currently open context menu
 
   // Edit panel for grocery items
   private EditPanelView editPanel;
@@ -377,6 +382,9 @@ public class MainController {
         // Set up rename callback
         groupView.setOnRename((oldName, newName) -> handleGroupRename(group, groupView, oldName, newName));
 
+        // Set up context menu callback
+        groupView.setContextMenuHandler(view -> buildGroupContextMenu(group, view));
+
         sidebarPane.getChildren().add(groupView);
         groupViewMap.put(groupView, group);
       }
@@ -397,6 +405,9 @@ public class MainController {
 
     // Set up rename callback
     listView.setOnRename((oldName, newName) -> handleListRename(list, listView, oldName, newName));
+
+    // Set up context menu callback
+    listView.setContextMenuHandler(view -> buildListContextMenu(list, view));
 
     return listView;
   }
@@ -750,6 +761,190 @@ public class MainController {
       itemRowViewMap.remove(item);
       itemViewModelMap.remove(item);
     }
+  }
+
+  /**
+   * Builds and shows the context menu for a list item.
+   */
+  private void buildListContextMenu(GroceryList list, ListItemView listView) {
+    // Close any existing context menu first
+    if (currentContextMenu != null && currentContextMenu.isShowing()) {
+      currentContextMenu.hide();
+    }
+
+    ContextMenu contextMenu = new ContextMenu();
+    currentContextMenu = contextMenu;
+
+    // Rename menu item
+    MenuItem renameItem = new MenuItem("Rename");
+    Label renameIcon = FontAwesomeIcon.createIcon(FontAwesomeIcons.EDIT, 14);
+    renameIcon.setStyle("-fx-text-fill: #606060;");
+    renameItem.setGraphic(renameIcon);
+    renameItem.setOnAction(e -> listView.triggerRename());
+
+    // Move to Group submenu
+    Menu moveMenu = new Menu("Move to Group");
+    Label moveIcon = FontAwesomeIcon.createIcon(FontAwesomeIcons.MOVE_LIST, 14);
+    moveIcon.setStyle("-fx-text-fill: #606060;");
+    moveMenu.setGraphic(moveIcon);
+
+    // Build move submenu items
+    Optional<Group> currentParent = appStateService.findParentGroup(list);
+
+    // Add "Ungrouped" option if list is currently in a group
+    if (currentParent.isPresent()) {
+      MenuItem ungroupedItem = new MenuItem("Ungrouped");
+      ungroupedItem.setOnAction(e -> {
+        appStateService.moveListToUngrouped(list);
+        loadSidebar();
+        scrollToList(list);
+      });
+      moveMenu.getItems().add(ungroupedItem);
+    }
+
+    // Add all groups except current parent
+    for (Group group : appStateService.getGroups()) {
+      if (currentParent.isEmpty() || !currentParent.get().equals(group)) {
+        MenuItem groupItem = new MenuItem(group.getName());
+        groupItem.setOnAction(e -> {
+          appStateService.addListToGroup(list, group);
+          loadSidebar();
+          scrollToList(list);
+        });
+        moveMenu.getItems().add(groupItem);
+      }
+    }
+
+    // Delete menu item
+    MenuItem deleteItem = new MenuItem("Delete");
+    Label deleteIcon = FontAwesomeIcon.createIcon(FontAwesomeIcons.TRASH_CAN, 14);
+    deleteIcon.setStyle("-fx-text-fill: #606060;");
+    deleteItem.setGraphic(deleteIcon);
+    deleteItem.setOnAction(e -> handleDeleteList(list));
+
+    contextMenu.getItems().addAll(renameItem, moveMenu, deleteItem);
+    contextMenu.show(listView, javafx.geometry.Side.BOTTOM, 0, 0);
+  }
+
+  /**
+   * Handles delete list with confirmation dialog.
+   */
+  private void handleDeleteList(GroceryList list) {
+    Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
+    alert.setTitle("Delete List");
+    alert.setHeaderText(null);
+    alert.setContentText("Delete '" + list.getName() + "' and all its items?");
+
+    ButtonType result = alert.showAndWait().orElse(ButtonType.CANCEL);
+    if (result == ButtonType.OK) {
+      appStateService.removeList(list);
+      loadSidebar();
+      refreshContentArea();
+    }
+  }
+
+  /**
+   * Builds and shows the context menu for a group item.
+   */
+  private void buildGroupContextMenu(Group group, GroupItemView groupView) {
+    // Close any existing context menu first
+    if (currentContextMenu != null && currentContextMenu.isShowing()) {
+      currentContextMenu.hide();
+    }
+
+    ContextMenu contextMenu = new ContextMenu();
+    currentContextMenu = contextMenu;
+
+    // Rename menu item
+    MenuItem renameItem = new MenuItem("Rename");
+    Label renameIcon = FontAwesomeIcon.createIcon(FontAwesomeIcons.EDIT, 14);
+    renameIcon.setStyle("-fx-text-fill: #606060;");
+    renameItem.setGraphic(renameIcon);
+    renameItem.setOnAction(e -> groupView.triggerRename());
+
+    // New List in Group menu item
+    MenuItem newListItem = new MenuItem("New list");
+    Label newListIcon = FontAwesomeIcon.createIcon(FontAwesomeIcons.PLUS_LIST, 14);
+    newListIcon.setStyle("-fx-text-fill: #606060;");
+    newListItem.setGraphic(newListIcon);
+    newListItem.setOnAction(e -> handleNewListInGroup(group));
+
+    contextMenu.getItems().addAll(renameItem, newListItem);
+
+    // Add Delete or Ungroup option based on whether group is empty
+    if (group.isEmpty()) {
+      // Empty group: show Delete option
+      MenuItem deleteItem = new MenuItem("Delete");
+      Label deleteIcon = FontAwesomeIcon.createIcon(FontAwesomeIcons.TRASH_CAN, 14);
+      deleteIcon.setStyle("-fx-text-fill: #606060;");
+      deleteItem.setGraphic(deleteIcon);
+      deleteItem.setOnAction(e -> handleDeleteGroup(group));
+      contextMenu.getItems().add(deleteItem);
+    } else {
+      // Non-empty group: show Ungroup option
+      MenuItem ungroupItem = new MenuItem("Ungroup");
+      Label ungroupIcon = FontAwesomeIcon.createIcon(FontAwesomeIcons.UNGROUP, 14);
+      ungroupIcon.setStyle("-fx-text-fill: #606060;");
+      ungroupItem.setGraphic(ungroupIcon);
+      ungroupItem.setOnAction(e -> handleUngroupLists(group));
+      contextMenu.getItems().add(ungroupItem);
+    }
+
+    contextMenu.show(groupView, javafx.geometry.Side.BOTTOM, 0, 0);
+  }
+
+  /**
+   * Handles creating a new list within a group.
+   */
+  private void handleNewListInGroup(Group group) {
+    String name = generateUntitledListName();
+    GroceryList newList = appStateService.addList(name);
+    appStateService.addListToGroup(newList, group);
+    appStateService.selectList(newList);
+
+    // Expand group if collapsed
+    groupExpandedState.put(group, true);
+
+    loadSidebar();
+    refreshContentArea();
+
+    // Defer scrolling and inline edit trigger until after UI layout completes
+    Platform.runLater(() -> Platform.runLater(() -> {
+      scrollToList(newList);
+      // Trigger inline editing on the new list
+      for (Map.Entry<ListItemView, GroceryList> entry : listViewMap.entrySet()) {
+        if (entry.getValue().equals(newList)) {
+          entry.getKey().triggerRename();
+          break;
+        }
+      }
+    }));
+  }
+
+  /**
+   * Handles delete group with confirmation dialog (empty groups only).
+   */
+  private void handleDeleteGroup(Group group) {
+    Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
+    alert.setTitle("Delete Group");
+    alert.setHeaderText(null);
+    alert.setContentText("Delete group '" + group.getName() + "'?");
+
+    ButtonType result = alert.showAndWait().orElse(ButtonType.CANCEL);
+    if (result == ButtonType.OK) {
+      appStateService.removeGroup(group);
+      groupExpandedState.remove(group);
+      loadSidebar();
+    }
+  }
+
+  /**
+   * Handles ungrouping all lists from a group.
+   */
+  private void handleUngroupLists(Group group) {
+    appStateService.ungroupLists(group);
+    groupExpandedState.remove(group);
+    loadSidebar();
   }
 
 }
