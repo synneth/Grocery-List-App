@@ -462,6 +462,15 @@ public class MainController {
           item.getQuantity(),
           item.isChecked()
       );
+
+      // Wire click handler to open edit panel (excluding checkbox clicks)
+      itemView.setOnMouseClicked(event -> {
+        // TODO: Detect if click was on checkbox and skip opening panel
+        // For now, any click opens the panel
+        openEditPanelForItem(item, selectedList);
+        event.consume();
+      });
+
       itemsContainer.getChildren().add(itemView);
     }
 
