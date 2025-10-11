@@ -1,5 +1,7 @@
 package no.ntnu.it1901.group12.ui.components;
 
+import javafx.animation.Interpolator;
+import javafx.animation.TranslateTransition;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Label;
@@ -8,6 +10,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
+import javafx.util.Duration;
 import no.ntnu.it1901.group12.ui.FontAwesomeIcon;
 import no.ntnu.it1901.group12.ui.FontAwesomeIcons;
 import no.ntnu.it1901.group12.ui.viewmodel.GroceryItemViewModel;
@@ -258,6 +261,40 @@ public class EditPanelView extends VBox {
    */
   public GroceryItemViewModel getViewModel() {
     return viewModel;
+  }
+
+  /**
+   * Shows the panel with a slide-in animation from the right.
+   *
+   * <p>The panel slides in over 200ms using an ease-in-out interpolator. The panel should be
+   * positioned off-screen (translateX = 320) before calling this method.
+   */
+  public void show() {
+    TranslateTransition transition = new TranslateTransition(Duration.millis(200), this);
+    transition.setFromX(320);  // Off-screen right
+    transition.setToX(0);      // On-screen
+    transition.setInterpolator(Interpolator.EASE_BOTH);
+    transition.play();
+
+    // Focus name field after animation completes
+    transition.setOnFinished(event -> {
+      nameField.requestFocus();
+      nameField.selectAll();
+    });
+  }
+
+  /**
+   * Hides the panel with a slide-out animation to the right.
+   *
+   * <p>The panel slides out over 200ms using an ease-in-out interpolator. After the animation
+   * completes, the panel's translateX will be 320 (off-screen).
+   */
+  public void hide() {
+    TranslateTransition transition = new TranslateTransition(Duration.millis(200), this);
+    transition.setFromX(0);    // On-screen
+    transition.setToX(320);    // Off-screen right
+    transition.setInterpolator(Interpolator.EASE_BOTH);
+    transition.play();
   }
 }
 // ===== AI-GENERATED END =====
