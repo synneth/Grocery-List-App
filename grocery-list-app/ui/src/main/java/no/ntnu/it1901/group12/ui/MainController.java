@@ -10,6 +10,7 @@ import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.input.KeyCode;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.StackPane;
@@ -17,12 +18,14 @@ import javafx.scene.layout.VBox;
 import no.ntnu.it1901.group12.core.model.GroceryItem;
 import no.ntnu.it1901.group12.core.model.GroceryList;
 import no.ntnu.it1901.group12.core.model.Group;
+import no.ntnu.it1901.group12.ui.components.EditPanelView;
 import no.ntnu.it1901.group12.ui.components.EmptyStateView;
 import no.ntnu.it1901.group12.ui.components.GroupItemView;
 import no.ntnu.it1901.group12.ui.components.ItemRowView;
 import no.ntnu.it1901.group12.ui.components.ListHeaderView;
 import no.ntnu.it1901.group12.ui.components.ListItemView;
 import no.ntnu.it1901.group12.ui.service.AppStateService;
+import no.ntnu.it1901.group12.ui.viewmodel.GroceryItemViewModel;
 
 /**
  * Controller for the main application view.
@@ -50,6 +53,11 @@ public class MainController {
   private final Map<ListItemView, GroceryList> listViewMap = new HashMap<>();
   private final Map<GroupItemView, Group> groupViewMap = new HashMap<>();
   private final Map<Group, Boolean> groupExpandedState = new HashMap<>();
+  private final Map<GroceryItem, GroceryItemViewModel> itemViewModelMap = new HashMap<>();
+
+  // Edit panel for grocery items
+  private EditPanelView editPanel;
+  private boolean editPanelOpen = false;
 
   /**
    * Initializes the controller after FXML elements have been injected.
@@ -73,6 +81,8 @@ public class MainController {
   public void setAppStateService(AppStateService appStateService) {
     this.appStateService = appStateService;
     setupSidebarButtons();
+    setupEditPanel();
+    setupKeyboardHandlers();
 
     // Allow clicking empty space to end inline editing
     makeBackgroundFocusable(contentPane);
@@ -84,11 +94,36 @@ public class MainController {
 
   // ===== AI-GENERATED START =====
   /**
-   * Creates and configures the sidebar action buttons.
    *
    * <p>This button creation and styling was developed through iterative collaboration
    * with Claude Code, refining the layout and styling through back-and-forth discussion.
    */
+
+  /**
+   * Sets up the edit panel and adds it to the content pane.
+   */
+  private void setupEditPanel() {
+    // Edit panel will be created on-demand when first needed
+    // This avoids creating ViewModels before items exist
+  }
+
+  /**
+   * Sets up keyboard event handlers for the main window.
+   */
+  private void setupKeyboardHandlers() {
+    contentPane.sceneProperty().addListener((obs, oldScene, newScene) -> {
+      if (newScene != null) {
+        newScene.setOnKeyPressed(event -> {
+          if (event.getCode() == KeyCode.ESCAPE && editPanelOpen) {
+            closeEditPanel();
+            event.consume();
+          }
+        });
+      }
+    });
+  }
+
+  // Creates and configures the sidebar action buttons.
   private void setupSidebarButtons() {
     // Create "New Group" button
     Button newGroupButton = createActionButton(
@@ -164,7 +199,6 @@ public class MainController {
 
     return button;
   }
-  // ===== AI-GENERATED END =====
 
   /**
    * Makes a region focusable to allow clicking empty space to end inline editing.
@@ -485,4 +519,79 @@ public class MainController {
     }
     // If rename failed (validation error), headerView will revert to old name automatically
   }
+
+  /**
+   * Opens the edit panel for the given grocery item.
+   *
+   * @param item the item to edit
+   * @param list the list containing the item
+   */
+  public void openEditPanelForItem(GroceryItem item, GroceryList list) {
+    if (editPanelOpen) {
+      closeEditPanel();
+    }
+
+    // Get or create ViewModel for this item
+    GroceryItemViewModel viewModel = itemViewModelMap.computeIfAbsent(
+        item,
+        i -> new GroceryItemViewModel(i, appStateService)
+    );
+
+    // Create edit panel
+    editPanel = new EditPanelView(viewModel);
+    editPanel.setTranslateX(320); // Start off-screen
+
+    // Wire chevron icon to close panel
+    editPanel.getChevronIcon().setOnMouseClicked(event -> closeEditPanel());
+
+    // Add panel to content pane (on top of existing content)
+    contentPane.getChildren().add(editPanel);
+
+    // Show panel with animation
+    editPanel.show();
+    editPanelOpen = true;
+
+    // Setup click-outside-to-close behavior
+    setupClickOutsideToClose();
+  }
+
+  /**
+   * Closes the edit panel if it's currently open.
+   */
+  public void closeEditPanel() {
+    if (editPanel != null && editPanelOpen) {
+      editPanel.hide();
+      editPanelOpen = false;
+
+      // Remove panel from content pane after animation completes
+      Platform.runLater(() -> {
+        try {
+          Thread.sleep(200); // Wait for animation to complete
+          contentPane.getChildren().remove(editPanel);
+          editPanel = null;
+        } catch (InterruptedException e) {
+          Thread.currentThread().interrupt();
+        }
+      });
+    }
+  }
+
+  /**
+   * Sets up click-outside-to-close behavior for the edit panel.
+   */
+  private void setupClickOutsideToClose() {
+    contentPane.setOnMouseClicked(event -> {
+      if (editPanelOpen && !editPanel.contains(editPanel.sceneToLocal(event.getSceneX(), event.getSceneY()))) {
+        closeEditPanel();
+      }
+    });
+
+    sidebarPane.setOnMouseClicked(event -> {
+      if (editPanelOpen) {
+        closeEditPanel();
+      }
+    });
+  }
 }
+
+// ===== AI-GENERATED END =====
