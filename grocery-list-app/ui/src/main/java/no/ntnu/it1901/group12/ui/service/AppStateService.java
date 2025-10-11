@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import no.ntnu.it1901.group12.core.model.GroceryItem;
 import no.ntnu.it1901.group12.core.model.Group;
 import no.ntnu.it1901.group12.core.model.GroceryList;
 import no.ntnu.it1901.group12.persistence.AppState;
@@ -117,6 +118,17 @@ public class AppStateService {
     } catch (IOException e) {
       throw new RuntimeException("Failed to save application state", e);
     }
+  }
+
+  /**
+   * Triggers a save of the current application state.
+   *
+   * <p>This method is exposed publicly to allow external components (like ViewModels) to trigger
+   * persistence when the domain model is modified directly. Use this when making changes to
+   * GroceryItem or other domain objects that bypass the service layer's automatic save triggers.
+   */
+  public void saveCurrentState() {
+    saveData();
   }
 
   /**
@@ -507,5 +519,53 @@ public class AppStateService {
     group.setName(trimmedName);
     saveData();
     return true;
+  }
+
+  /**
+   * Adds a grocery item to the specified list.
+   *
+   * <p>The item is added to the end of the list (insertion order). State is automatically saved
+   * after the item is added.
+   *
+   * @param list the list to add the item to
+   * @param item the item to add
+   * @throws IllegalArgumentException if list or item is null
+   * @throws IllegalStateException if the list already contains 500 items
+   */
+  public void addItemToList(GroceryList list, GroceryItem item) {
+    if (list == null) {
+      throw new IllegalArgumentException("List cannot be null");
+    }
+    if (item == null) {
+      throw new IllegalArgumentException("Item cannot be null");
+    }
+
+    list.addItem(item);
+    saveData();
+  }
+
+  /**
+   * Removes a grocery item from the specified list.
+   *
+   * <p>State is automatically saved after the item is removed.
+   *
+   * @param list the list to remove the item from
+   * @param item the item to remove
+   * @return true if the item was found and removed, false otherwise
+   * @throws IllegalArgumentException if list or item is null
+   */
+  public boolean removeItemFromList(GroceryList list, GroceryItem item) {
+    if (list == null) {
+      throw new IllegalArgumentException("List cannot be null");
+    }
+    if (item == null) {
+      throw new IllegalArgumentException("Item cannot be null");
+    }
+
+    boolean removed = list.removeItem(item);
+    if (removed) {
+      saveData();
+    }
+    return removed;
   }
 }
