@@ -319,19 +319,41 @@ public class MainController {
 
   /**
    * Scrolls sidebar to make a specific node fully visible.
+   * Only scrolls if the node is currently outside the visible viewport.
    */
   private void scrollToNode(javafx.scene.Node node) {
     double contentHeight = sidebarScrollPane.getContent().getBoundsInLocal().getHeight();
     double viewportHeight = sidebarScrollPane.getViewportBounds().getHeight();
-
-    // Get node position (bottom edge)
-    double nodeBottom = node.getBoundsInParent().getMaxY();
-
-    // Calculate scroll position to show node at bottom of viewport
-    double targetScroll = nodeBottom - viewportHeight;
-
-    // Clamp to valid range [0, contentHeight - viewportHeight]
     double maxScroll = contentHeight - viewportHeight;
+
+    // Get current viewport scroll position
+    double currentVvalue = sidebarScrollPane.getVvalue();
+    double currentScrollTop = currentVvalue * maxScroll;
+    double currentScrollBottom = currentScrollTop + viewportHeight;
+
+    // Get node position relative to the scroll pane's content (sidebarPane)
+    // This handles both top-level items and items nested inside groups
+    javafx.geometry.Bounds nodeBoundsInContent = sidebarPane.sceneToLocal(node.localToScene(node.getBoundsInLocal()));
+    double nodeTop = nodeBoundsInContent.getMinY();
+    double nodeBottom = nodeBoundsInContent.getMaxY();
+
+    // Check if node is already fully visible
+    if (nodeTop >= currentScrollTop && nodeBottom <= currentScrollBottom) {
+      // Node is already visible - don't scroll
+      return;
+    }
+
+    // Node is outside viewport - scroll to make it visible
+    double targetScroll;
+    if (nodeBottom > currentScrollBottom) {
+      // Node is below viewport - scroll to show it at bottom
+      targetScroll = nodeBottom - viewportHeight;
+    } else {
+      // Node is above viewport - scroll to show it at top
+      targetScroll = nodeTop;
+    }
+
+    // Clamp to valid range [0, maxScroll]
     targetScroll = Math.max(0, Math.min(targetScroll, maxScroll));
 
     // Convert to vvalue (0.0 to 1.0)
@@ -946,7 +968,6 @@ public class MainController {
     groupExpandedState.remove(group);
     loadSidebar();
   }
-
 }
 
 // ===== AI-GENERATED END =====

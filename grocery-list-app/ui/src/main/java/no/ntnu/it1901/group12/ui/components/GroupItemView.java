@@ -1,6 +1,7 @@
 package no.ntnu.it1901.group12.ui.components;
 
 import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 import javafx.beans.value.ChangeListener;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -25,6 +26,7 @@ public class GroupItemView extends VBox {
   private String currentName;
   private BiConsumer<String, String> renameCallback; // (oldName, newName) -> void
   private boolean isEditing = false;
+  private Consumer<GroupItemView> contextMenuCallback; // callback to build context menu
 
   // Focus listener for auto-save when clicking elsewhere
   private final ChangeListener<Boolean> focusListener = (obs, wasFocused, isNowFocused) -> {
@@ -67,8 +69,10 @@ public class GroupItemView extends VBox {
     nameLabel = new Label(groupName);
     nameLabel.setStyle("-fx-font-size: 14px; -fx-text-fill: #202020;");
     nameLabel.setOnMouseClicked(e -> {
-      e.consume(); // Prevent expand/collapse when clicking name
-      startEditing();
+      if (e.getButton() == javafx.scene.input.MouseButton.PRIMARY) {
+        e.consume(); // Prevent expand/collapse when clicking name
+        startEditing();
+      }
     });
 
     // Group name text field (shown when editing)
@@ -103,9 +107,12 @@ public class GroupItemView extends VBox {
     childrenContainer.setManaged(false);
     childrenContainer.setPadding(new Insets(0, 0, 0, 28)); // Indent child lists
 
-    // Click handler to toggle expand/collapse (only on non-name elements)
+    // Click handler to toggle expand/collapse (only on non-name elements and left-click only)
     headerRow.setOnMouseClicked(event -> {
-      if (!isEditing && event.getTarget() != nameLabel && event.getTarget() != nameField) {
+      if (event.getButton() == javafx.scene.input.MouseButton.PRIMARY
+          && !isEditing
+          && event.getTarget() != nameLabel
+          && event.getTarget() != nameField) {
         setExpanded(!expanded);
       }
     });
@@ -162,6 +169,28 @@ public class GroupItemView extends VBox {
    */
   public void setOnRename(BiConsumer<String, String> callback) {
     this.renameCallback = callback;
+  }
+
+  /**
+   * Sets the callback to invoke when the context menu should be shown.
+   *
+   * @param callback function that receives this GroupItemView to build the context menu
+   */
+  public void setContextMenuHandler(Consumer<GroupItemView> callback) {
+    this.contextMenuCallback = callback;
+    // Set up right-click handler on header row
+    headerRow.setOnContextMenuRequested(event -> {
+      if (callback != null) {
+        callback.accept(this);
+      }
+    });
+  }
+
+  /**
+   * Triggers the inline editing mode for renaming (called from context menu).
+   */
+  public void triggerRename() {
+    startEditing();
   }
 
   /**

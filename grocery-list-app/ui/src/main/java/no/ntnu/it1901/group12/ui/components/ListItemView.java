@@ -72,8 +72,10 @@ public class ListItemView extends HBox {
     nameLabel = new Label(listName);
     nameLabel.setStyle("-fx-font-size: 14px; -fx-text-fill: #202020;");
     nameLabel.setOnMouseClicked(e -> {
-      e.consume(); // Prevent event from bubbling to parent
-      startEditing();
+      if (e.getButton() == javafx.scene.input.MouseButton.PRIMARY) {
+        e.consume(); // Prevent event from bubbling to parent
+        startEditing();
+      }
     });
 
     // List name text field (shown when editing)
