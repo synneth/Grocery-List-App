@@ -624,4 +624,41 @@ public class AppStateService {
       saveData();
     }
   }
+
+  /**
+   * Removes all checked items from the specified list.
+   *
+   * <p>This method iterates through all items in the list, collects those that are checked
+   * (purchased), and removes them. Unchecked items remain in the list. State is automatically
+   * saved after removal.
+   *
+   * @param list the list to remove checked items from
+   * @return list of removed items (useful for UI to check if edit panel item was deleted)
+   * @throws IllegalArgumentException if list is null
+   */
+  public List<GroceryItem> removeCheckedItemsFromList(GroceryList list) {
+    if (list == null) {
+      throw new IllegalArgumentException("List cannot be null");
+    }
+
+    // Collect all checked items
+    List<GroceryItem> checkedItems = new ArrayList<>();
+    for (GroceryItem item : list.getItems()) {
+      if (item.isChecked()) {
+        checkedItems.add(item);
+      }
+    }
+
+    // Remove each checked item
+    for (GroceryItem item : checkedItems) {
+      list.removeItem(item);
+    }
+
+    // Save state if any items were removed
+    if (!checkedItems.isEmpty()) {
+      saveData();
+    }
+
+    return checkedItems;
+  }
 }

@@ -482,4 +482,80 @@ class AppStateServiceTest {
   void testMoveListToUngrouped_WithNullThrowsException() {
     assertThrows(IllegalArgumentException.class, () -> service.moveListToUngrouped(null));
   }
+
+  @Test
+  void testRemoveCheckedItemsFromList_MixedItems() throws IOException {
+    GroceryList list = service.addList("Shopping");
+    GroceryItem item1 = new GroceryItem("Milk");
+    GroceryItem item2 = new GroceryItem("Bread");
+    GroceryItem item3 = new GroceryItem("Eggs");
+
+    item1.setChecked(true);  // Checked
+    item2.setChecked(false); // Unchecked
+    item3.setChecked(true);  // Checked
+
+    service.addItemToList(list, item1);
+    service.addItemToList(list, item2);
+    service.addItemToList(list, item3);
+
+    List<GroceryItem> removed = service.removeCheckedItemsFromList(list);
+
+    assertEquals(2, removed.size());
+    assertTrue(removed.contains(item1));
+    assertTrue(removed.contains(item3));
+    assertEquals(1, list.getItemCount());
+    assertTrue(list.getItems().contains(item2));
+    verify(mockDataStore, times(5)).save(any(AppState.class)); // add list, add 3 items, remove checked
+  }
+
+  @Test
+  void testRemoveCheckedItemsFromList_NoCheckedItems() throws IOException {
+    GroceryList list = service.addList("Shopping");
+    GroceryItem item1 = new GroceryItem("Milk");
+    GroceryItem item2 = new GroceryItem("Bread");
+
+    service.addItemToList(list, item1);
+    service.addItemToList(list, item2);
+
+    List<GroceryItem> removed = service.removeCheckedItemsFromList(list);
+
+    assertEquals(0, removed.size());
+    assertEquals(2, list.getItemCount());
+    verify(mockDataStore, times(3)).save(any(AppState.class)); // add list, add 2 items (no save for remove)
+  }
+
+  @Test
+  void testRemoveCheckedItemsFromList_AllChecked() throws IOException {
+    GroceryList list = service.addList("Shopping");
+    GroceryItem item1 = new GroceryItem("Milk");
+    GroceryItem item2 = new GroceryItem("Bread");
+
+    item1.setChecked(true);
+    item2.setChecked(true);
+
+    service.addItemToList(list, item1);
+    service.addItemToList(list, item2);
+
+    List<GroceryItem> removed = service.removeCheckedItemsFromList(list);
+
+    assertEquals(2, removed.size());
+    assertEquals(0, list.getItemCount());
+    verify(mockDataStore, times(4)).save(any(AppState.class)); // add list, add 2 items, remove checked
+  }
+
+  @Test
+  void testRemoveCheckedItemsFromList_EmptyList() throws IOException {
+    GroceryList list = service.addList("Shopping");
+
+    List<GroceryItem> removed = service.removeCheckedItemsFromList(list);
+
+    assertEquals(0, removed.size());
+    assertEquals(0, list.getItemCount());
+    verify(mockDataStore, times(1)).save(any(AppState.class)); // Only add list saves
+  }
+
+  @Test
+  void testRemoveCheckedItemsFromList_WithNullThrowsException() {
+    assertThrows(IllegalArgumentException.class, () -> service.removeCheckedItemsFromList(null));
+  }
 }
