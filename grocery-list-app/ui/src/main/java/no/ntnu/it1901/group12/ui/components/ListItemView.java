@@ -1,10 +1,14 @@
 package no.ntnu.it1901.group12.ui.components;
 
 import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 import javafx.beans.value.ChangeListener;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Label;
+import javafx.scene.control.Menu;
+import javafx.scene.control.MenuItem;
 import javafx.scene.control.TextField;
 import javafx.scene.input.KeyCode;
 import javafx.scene.layout.HBox;
@@ -35,6 +39,7 @@ public class ListItemView extends HBox {
   private String currentName;
   private BiConsumer<String, String> renameCallback; // (oldName, newName) -> void
   private boolean isEditing = false;
+  private Consumer<ListItemView> contextMenuCallback; // callback to build context menu
 
   // Focus listener for auto-save when clicking elsewhere
   private final ChangeListener<Boolean> focusListener = (obs, wasFocused, isNowFocused) -> {
@@ -67,8 +72,10 @@ public class ListItemView extends HBox {
     nameLabel = new Label(listName);
     nameLabel.setStyle("-fx-font-size: 14px; -fx-text-fill: #202020;");
     nameLabel.setOnMouseClicked(e -> {
-      e.consume(); // Prevent event from bubbling to parent
-      startEditing();
+      if (e.getButton() == javafx.scene.input.MouseButton.PRIMARY) {
+        e.consume(); // Prevent event from bubbling to parent
+        startEditing();
+      }
     });
 
     // List name text field (shown when editing)
@@ -134,6 +141,28 @@ public class ListItemView extends HBox {
    */
   public void updateCount(int newCount) {
     countLabel.setText(String.valueOf(newCount));
+  }
+
+  /**
+   * Sets the callback to invoke when the context menu should be shown.
+   *
+   * @param callback function that receives this ListItemView to build the context menu
+   */
+  public void setContextMenuHandler(Consumer<ListItemView> callback) {
+    this.contextMenuCallback = callback;
+    // Set up right-click handler
+    this.setOnContextMenuRequested(event -> {
+      if (callback != null) {
+        callback.accept(this);
+      }
+    });
+  }
+
+  /**
+   * Triggers the inline editing mode for renaming (called from context menu).
+   */
+  public void triggerRename() {
+    startEditing();
   }
 
   /**

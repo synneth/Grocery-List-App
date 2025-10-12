@@ -2,6 +2,7 @@ package no.ntnu.it1901.group12.ui;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import javafx.application.Platform;
@@ -10,7 +11,10 @@ import javafx.geometry.Pos;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
+import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Label;
+import javafx.scene.control.Menu;
+import javafx.scene.control.MenuItem;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.input.KeyCode;
 import javafx.scene.layout.HBox;
@@ -57,6 +61,7 @@ public class MainController {
   private final Map<Group, Boolean> groupExpandedState = new HashMap<>();
   private final Map<GroceryItem, GroceryItemViewModel> itemViewModelMap = new HashMap<>();
   private final Map<GroceryItem, ItemRowView> itemRowViewMap = new HashMap<>();
+  private ContextMenu currentContextMenu; // Track currently open context menu
 
   // Edit panel for grocery items
   private EditPanelView editPanel;
@@ -314,19 +319,41 @@ public class MainController {
 
   /**
    * Scrolls sidebar to make a specific node fully visible.
+   * Only scrolls if the node is currently outside the visible viewport.
    */
   private void scrollToNode(javafx.scene.Node node) {
     double contentHeight = sidebarScrollPane.getContent().getBoundsInLocal().getHeight();
     double viewportHeight = sidebarScrollPane.getViewportBounds().getHeight();
-
-    // Get node position (bottom edge)
-    double nodeBottom = node.getBoundsInParent().getMaxY();
-
-    // Calculate scroll position to show node at bottom of viewport
-    double targetScroll = nodeBottom - viewportHeight;
-
-    // Clamp to valid range [0, contentHeight - viewportHeight]
     double maxScroll = contentHeight - viewportHeight;
+
+    // Get current viewport scroll position
+    double currentVvalue = sidebarScrollPane.getVvalue();
+    double currentScrollTop = currentVvalue * maxScroll;
+    double currentScrollBottom = currentScrollTop + viewportHeight;
+
+    // Get node position relative to the scroll pane's content (sidebarPane)
+    // This handles both top-level items and items nested inside groups
+    javafx.geometry.Bounds nodeBoundsInContent = sidebarPane.sceneToLocal(node.localToScene(node.getBoundsInLocal()));
+    double nodeTop = nodeBoundsInContent.getMinY();
+    double nodeBottom = nodeBoundsInContent.getMaxY();
+
+    // Check if node is already fully visible
+    if (nodeTop >= currentScrollTop && nodeBottom <= currentScrollBottom) {
+      // Node is already visible - don't scroll
+      return;
+    }
+
+    // Node is outside viewport - scroll to make it visible
+    double targetScroll;
+    if (nodeBottom > currentScrollBottom) {
+      // Node is below viewport - scroll to show it at bottom
+      targetScroll = nodeBottom - viewportHeight;
+    } else {
+      // Node is above viewport - scroll to show it at top
+      targetScroll = nodeTop;
+    }
+
+    // Clamp to valid range [0, maxScroll]
     targetScroll = Math.max(0, Math.min(targetScroll, maxScroll));
 
     // Convert to vvalue (0.0 to 1.0)
@@ -377,6 +404,9 @@ public class MainController {
         // Set up rename callback
         groupView.setOnRename((oldName, newName) -> handleGroupRename(group, groupView, oldName, newName));
 
+        // Set up context menu callback
+        groupView.setContextMenuHandler(view -> buildGroupContextMenu(group, view));
+
         sidebarPane.getChildren().add(groupView);
         groupViewMap.put(groupView, group);
       }
@@ -392,11 +422,18 @@ public class MainController {
   private ListItemView createListItemView(GroceryList list) {
     ListItemView listView = new ListItemView(list.getName(), list.getItemCount());
 
-    // Set up click handler for list selection
-    listView.setOnMouseClicked(event -> handleListSelection(listView, list));
+    // Set up click handler for list selection (left-click only)
+    listView.setOnMouseClicked(event -> {
+      if (event.getButton() == javafx.scene.input.MouseButton.PRIMARY) {
+        handleListSelection(listView, list);
+      }
+    });
 
     // Set up rename callback
     listView.setOnRename((oldName, newName) -> handleListRename(list, listView, oldName, newName));
+
+    // Set up context menu callback
+    listView.setContextMenuHandler(view -> buildListContextMenu(list, view));
 
     return listView;
   }
@@ -485,8 +522,12 @@ public class MainController {
       // Create ItemRowView with ViewModel (auto-binds for live updates)
       ItemRowView itemView = new ItemRowView(viewModel);
 
-      // Wire click handler to open edit panel (excluding checkbox clicks)
+      // Wire click handler to open edit panel (left-click only, excluding checkbox clicks)
       itemView.setOnMouseClicked(event -> {
+        // Only respond to left-clicks (not right-clicks for context menu)
+        if (event.getButton() != javafx.scene.input.MouseButton.PRIMARY) {
+          return;
+        }
         // Don't open panel if click was on checkbox (checkbox handles its own click via ViewModel)
         if (event.getTarget() == itemView.getCheckboxIcon()) {
           return; // Checkbox click already handled by ViewModel
@@ -494,6 +535,9 @@ public class MainController {
         openEditPanelForItem(item, list);
         event.consume();
       });
+
+      // Wire context menu handler
+      itemView.setContextMenuHandler(view -> buildItemContextMenu(item, list, view));
 
       itemsContainer.getChildren().add(itemView);
       itemRowViewMap.put(item, itemView); // Track for dynamic updates
@@ -618,7 +662,11 @@ public class MainController {
         removeItemRowView(item);
         appStateService.removeItemFromList(list, item);
         updateListItemCount(list);
-        closeEditPanel();
+
+        // Only close edit panel if we're deleting the item currently being edited
+        if (editPanelOpen && editPanel.getViewModel().getItem().equals(item)) {
+          closeEditPanel();
+        }
       }
       // If user clicked Cancel, do nothing
     });
@@ -717,8 +765,12 @@ public class MainController {
     // Create ItemRowView with ViewModel (auto-binds for live updates)
     ItemRowView itemView = new ItemRowView(viewModel);
 
-    // Wire click handler to open edit panel (excluding checkbox clicks)
+    // Wire click handler to open edit panel (left-click only, excluding checkbox clicks)
     itemView.setOnMouseClicked(event -> {
+      // Only respond to left-clicks (not right-clicks for context menu)
+      if (event.getButton() != javafx.scene.input.MouseButton.PRIMARY) {
+        return;
+      }
       // Don't open panel if click was on checkbox (checkbox handles its own click via ViewModel)
       if (event.getTarget() == itemView.getCheckboxIcon()) {
         return; // Checkbox click already handled by ViewModel
@@ -726,6 +778,9 @@ public class MainController {
       openEditPanelForItem(item, list);
       event.consume();
     });
+
+    // Wire context menu handler
+    itemView.setContextMenuHandler(view -> buildItemContextMenu(item, list, view));
 
     // Add to container and track in map
     itemsContainer.getChildren().add(itemView);
@@ -752,6 +807,231 @@ public class MainController {
     }
   }
 
+  /**
+   * Builds and shows the context menu for a list item.
+   */
+  private void buildListContextMenu(GroceryList list, ListItemView listView) {
+    // Close any existing context menu first
+    if (currentContextMenu != null && currentContextMenu.isShowing()) {
+      currentContextMenu.hide();
+    }
+
+    ContextMenu contextMenu = new ContextMenu();
+    currentContextMenu = contextMenu;
+
+    // Rename menu item
+    MenuItem renameItem = new MenuItem("Rename");
+    Label renameIcon = FontAwesomeIcon.createIcon(FontAwesomeIcons.EDIT, 14);
+    renameIcon.setStyle("-fx-text-fill: #606060;");
+    renameItem.setGraphic(renameIcon);
+    renameItem.setOnAction(e -> listView.triggerRename());
+
+    // Move to Group submenu
+    Menu moveMenu = new Menu("Move to Group");
+    Label moveIcon = FontAwesomeIcon.createIcon(FontAwesomeIcons.MOVE_LIST, 14);
+    moveIcon.setStyle("-fx-text-fill: #606060;");
+    moveMenu.setGraphic(moveIcon);
+
+    // Build move submenu items
+    Optional<Group> currentParent = appStateService.findParentGroup(list);
+
+    // Add "Ungrouped" option if list is currently in a group
+    if (currentParent.isPresent()) {
+      MenuItem ungroupedItem = new MenuItem("Ungrouped");
+      ungroupedItem.setOnAction(e -> {
+        appStateService.moveListToUngrouped(list);
+        loadSidebar();
+        // Defer scrolling until after UI layout completes
+        Platform.runLater(() -> Platform.runLater(() -> scrollToList(list)));
+      });
+      moveMenu.getItems().add(ungroupedItem);
+    }
+
+    // Add all groups except current parent
+    for (Group group : appStateService.getGroups()) {
+      if (currentParent.isEmpty() || !currentParent.get().equals(group)) {
+        MenuItem groupItem = new MenuItem(group.getName());
+        groupItem.setOnAction(e -> {
+          appStateService.addListToGroup(list, group);
+          groupExpandedState.put(group, true); // Auto-expand target group
+          loadSidebar();
+          // Defer scrolling until after UI layout completes
+          Platform.runLater(() -> Platform.runLater(() -> scrollToList(list)));
+        });
+        moveMenu.getItems().add(groupItem);
+      }
+    }
+
+    // Delete menu item
+    MenuItem deleteItem = new MenuItem("Delete");
+    Label deleteIcon = FontAwesomeIcon.createIcon(FontAwesomeIcons.TRASH_CAN, 14);
+    deleteIcon.setStyle("-fx-text-fill: #606060;");
+    deleteItem.setGraphic(deleteIcon);
+    deleteItem.setOnAction(e -> handleDeleteList(list));
+
+    contextMenu.getItems().addAll(renameItem, moveMenu, deleteItem);
+    contextMenu.show(listView, javafx.geometry.Side.BOTTOM, 0, 0);
+  }
+
+  /**
+   * Handles delete list with confirmation dialog.
+   */
+  private void handleDeleteList(GroceryList list) {
+    Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
+    alert.setTitle("Delete List");
+    alert.setHeaderText(null);
+    alert.setContentText("Delete '" + list.getName() + "' and all its items?");
+
+    ButtonType result = alert.showAndWait().orElse(ButtonType.CANCEL);
+    if (result == ButtonType.OK) {
+      // Check if we're deleting the currently selected list
+      boolean isDeletingSelectedList = appStateService.getSelectedList()
+          .map(selected -> selected.equals(list))
+          .orElse(false);
+
+      appStateService.removeList(list);
+      loadSidebar();
+
+      // Only refresh content area if we deleted the selected list
+      if (isDeletingSelectedList) {
+        refreshContentArea();
+      }
+    }
+  }
+
+  /**
+   * Builds and shows the context menu for an item row.
+   */
+  private void buildItemContextMenu(GroceryItem item, GroceryList list, ItemRowView itemView) {
+    // Close any existing context menu first
+    if (currentContextMenu != null && currentContextMenu.isShowing()) {
+      currentContextMenu.hide();
+    }
+
+    ContextMenu contextMenu = new ContextMenu();
+    currentContextMenu = contextMenu;
+
+    // Edit menu item
+    MenuItem editItem = new MenuItem("Edit");
+    Label editIcon = FontAwesomeIcon.createIcon(FontAwesomeIcons.EDIT, 14);
+    editIcon.setStyle("-fx-text-fill: #606060;");
+    editItem.setGraphic(editIcon);
+    editItem.setOnAction(e -> openEditPanelForItem(item, list));
+
+    // Delete menu item
+    MenuItem deleteItem = new MenuItem("Delete");
+    Label deleteIcon = FontAwesomeIcon.createIcon(FontAwesomeIcons.TRASH_CAN, 14);
+    deleteIcon.setStyle("-fx-text-fill: #606060;");
+    deleteItem.setGraphic(deleteIcon);
+    deleteItem.setOnAction(e -> handleDeleteItem(item, list));
+
+    contextMenu.getItems().addAll(editItem, deleteItem);
+    contextMenu.show(itemView, javafx.geometry.Side.BOTTOM, 0, 0);
+  }
+
+  /**
+   * Builds and shows the context menu for a group item.
+   */
+  private void buildGroupContextMenu(Group group, GroupItemView groupView) {
+    // Close any existing context menu first
+    if (currentContextMenu != null && currentContextMenu.isShowing()) {
+      currentContextMenu.hide();
+    }
+
+    ContextMenu contextMenu = new ContextMenu();
+    currentContextMenu = contextMenu;
+
+    // Rename menu item
+    MenuItem renameItem = new MenuItem("Rename");
+    Label renameIcon = FontAwesomeIcon.createIcon(FontAwesomeIcons.EDIT, 14);
+    renameIcon.setStyle("-fx-text-fill: #606060;");
+    renameItem.setGraphic(renameIcon);
+    renameItem.setOnAction(e -> groupView.triggerRename());
+
+    // New List in Group menu item
+    MenuItem newListItem = new MenuItem("New list");
+    Label newListIcon = FontAwesomeIcon.createIcon(FontAwesomeIcons.PLUS_LIST, 14);
+    newListIcon.setStyle("-fx-text-fill: #606060;");
+    newListItem.setGraphic(newListIcon);
+    newListItem.setOnAction(e -> handleNewListInGroup(group));
+
+    contextMenu.getItems().addAll(renameItem, newListItem);
+
+    // Add Delete or Ungroup option based on whether group is empty
+    if (group.isEmpty()) {
+      // Empty group: show Delete option
+      MenuItem deleteItem = new MenuItem("Delete");
+      Label deleteIcon = FontAwesomeIcon.createIcon(FontAwesomeIcons.TRASH_CAN, 14);
+      deleteIcon.setStyle("-fx-text-fill: #606060;");
+      deleteItem.setGraphic(deleteIcon);
+      deleteItem.setOnAction(e -> handleDeleteGroup(group));
+      contextMenu.getItems().add(deleteItem);
+    } else {
+      // Non-empty group: show Ungroup option
+      MenuItem ungroupItem = new MenuItem("Ungroup");
+      Label ungroupIcon = FontAwesomeIcon.createIcon(FontAwesomeIcons.UNGROUP, 14);
+      ungroupIcon.setStyle("-fx-text-fill: #606060;");
+      ungroupItem.setGraphic(ungroupIcon);
+      ungroupItem.setOnAction(e -> handleUngroupLists(group));
+      contextMenu.getItems().add(ungroupItem);
+    }
+
+    contextMenu.show(groupView, javafx.geometry.Side.BOTTOM, 0, 0);
+  }
+
+  /**
+   * Handles creating a new list within a group.
+   */
+  private void handleNewListInGroup(Group group) {
+    String name = generateUntitledListName();
+    GroceryList newList = appStateService.addList(name);
+    appStateService.addListToGroup(newList, group);
+    appStateService.selectList(newList);
+
+    // Expand group if collapsed
+    groupExpandedState.put(group, true);
+
+    loadSidebar();
+    refreshContentArea();
+
+    // Defer scrolling and inline edit trigger until after UI layout completes
+    Platform.runLater(() -> Platform.runLater(() -> {
+      scrollToList(newList);
+      // Trigger inline editing on the new list
+      for (Map.Entry<ListItemView, GroceryList> entry : listViewMap.entrySet()) {
+        if (entry.getValue().equals(newList)) {
+          entry.getKey().triggerRename();
+          break;
+        }
+      }
+    }));
+  }
+
+  /**
+   * Handles delete group with confirmation dialog (empty groups only).
+   */
+  private void handleDeleteGroup(Group group) {
+    Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
+    alert.setTitle("Delete Group");
+    alert.setHeaderText(null);
+    alert.setContentText("Delete group '" + group.getName() + "'?");
+
+    ButtonType result = alert.showAndWait().orElse(ButtonType.CANCEL);
+    if (result == ButtonType.OK) {
+      appStateService.removeGroup(group);
+      groupExpandedState.remove(group);
+      loadSidebar();
+    }
+  }
+
+  /**
+   * Handles ungrouping all lists from a group.
+   */
+  private void handleUngroupLists(Group group) {
+    appStateService.ungroupLists(group);
+    groupExpandedState.remove(group);
+    loadSidebar();
+  }
 }
 
 // ===== AI-GENERATED END =====

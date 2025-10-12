@@ -568,4 +568,60 @@ public class AppStateService {
     }
     return removed;
   }
+
+  /**
+   * Finds the parent group of the given list, if any.
+   *
+   * <p>Returns an empty Optional if the list is ungrouped.
+   *
+   * @param list the list to find the parent group for
+   * @return Optional containing the parent group, or empty if list is ungrouped
+   * @throws IllegalArgumentException if list is null
+   */
+  public Optional<Group> findParentGroup(GroceryList list) {
+    if (list == null) {
+      throw new IllegalArgumentException("List cannot be null");
+    }
+
+    for (Group group : groups) {
+      if (group.getLists().contains(list)) {
+        return Optional.of(group);
+      }
+    }
+    return Optional.empty();
+  }
+
+  /**
+   * Moves a list to ungrouped (removes from any group it's in).
+   *
+   * <p>If the list is already ungrouped, this method has no effect. State is automatically saved
+   * after the move.
+   *
+   * @param list the list to move to ungrouped
+   * @throws IllegalArgumentException if list is null
+   */
+  public void moveListToUngrouped(GroceryList list) {
+    if (list == null) {
+      throw new IllegalArgumentException("List cannot be null");
+    }
+
+    // Remove from any group
+    boolean wasInGroup = false;
+    for (Group group : groups) {
+      if (group.removeList(list)) {
+        wasInGroup = true;
+        break;
+      }
+    }
+
+    // Add to ungrouped if it was in a group
+    if (wasInGroup && !ungroupedLists.contains(list)) {
+      ungroupedLists.add(list);
+      sidebarItems.add(list);
+    }
+
+    if (wasInGroup) {
+      saveData();
+    }
+  }
 }

@@ -431,4 +431,55 @@ class AppStateServiceTest {
 
     verify(mockDataStore, times(1)).save(any(AppState.class));
   }
+
+  // ===== List Movement Tests =====
+
+  @Test
+  void testFindParentGroup_ListInGroup() {
+    Group group = service.addGroup("Work");
+    GroceryList list = service.addList("Tasks");
+    service.addListToGroup(list, group);
+
+    Optional<Group> parent = service.findParentGroup(list);
+
+    assertTrue(parent.isPresent());
+    assertEquals(group, parent.get());
+  }
+
+  @Test
+  void testFindParentGroup_UngroupedList() {
+    GroceryList list = service.addList("Shopping");
+
+    Optional<Group> parent = service.findParentGroup(list);
+
+    assertFalse(parent.isPresent());
+  }
+
+  @Test
+  void testMoveListToUngrouped_FromGroup() throws IOException {
+    Group group = service.addGroup("Work");
+    GroceryList list = service.addList("Tasks");
+    service.addListToGroup(list, group);
+
+    service.moveListToUngrouped(list);
+
+    assertEquals(0, group.getListCount());
+    assertTrue(service.getUngroupedLists().contains(list));
+    verify(mockDataStore, times(4)).save(any(AppState.class)); // add group, add list, move to group, move to ungrouped
+  }
+
+  @Test
+  void testMoveListToUngrouped_AlreadyUngrouped() throws IOException {
+    GroceryList list = service.addList("Shopping");
+
+    service.moveListToUngrouped(list);
+
+    assertTrue(service.getUngroupedLists().contains(list));
+    verify(mockDataStore, times(1)).save(any(AppState.class)); // Only add list saves (no save when already ungrouped)
+  }
+
+  @Test
+  void testMoveListToUngrouped_WithNullThrowsException() {
+    assertThrows(IllegalArgumentException.class, () -> service.moveListToUngrouped(null));
+  }
 }
