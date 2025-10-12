@@ -422,8 +422,12 @@ public class MainController {
   private ListItemView createListItemView(GroceryList list) {
     ListItemView listView = new ListItemView(list.getName(), list.getItemCount());
 
-    // Set up click handler for list selection
-    listView.setOnMouseClicked(event -> handleListSelection(listView, list));
+    // Set up click handler for list selection (left-click only)
+    listView.setOnMouseClicked(event -> {
+      if (event.getButton() == javafx.scene.input.MouseButton.PRIMARY) {
+        handleListSelection(listView, list);
+      }
+    });
 
     // Set up rename callback
     listView.setOnRename((oldName, newName) -> handleListRename(list, listView, oldName, newName));
@@ -819,7 +823,8 @@ public class MainController {
       ungroupedItem.setOnAction(e -> {
         appStateService.moveListToUngrouped(list);
         loadSidebar();
-        scrollToList(list);
+        // Defer scrolling until after UI layout completes
+        Platform.runLater(() -> Platform.runLater(() -> scrollToList(list)));
       });
       moveMenu.getItems().add(ungroupedItem);
     }
@@ -830,8 +835,10 @@ public class MainController {
         MenuItem groupItem = new MenuItem(group.getName());
         groupItem.setOnAction(e -> {
           appStateService.addListToGroup(list, group);
+          groupExpandedState.put(group, true); // Auto-expand target group
           loadSidebar();
-          scrollToList(list);
+          // Defer scrolling until after UI layout completes
+          Platform.runLater(() -> Platform.runLater(() -> scrollToList(list)));
         });
         moveMenu.getItems().add(groupItem);
       }
@@ -859,9 +866,18 @@ public class MainController {
 
     ButtonType result = alert.showAndWait().orElse(ButtonType.CANCEL);
     if (result == ButtonType.OK) {
+      // Check if we're deleting the currently selected list
+      boolean isDeletingSelectedList = appStateService.getSelectedList()
+          .map(selected -> selected.equals(list))
+          .orElse(false);
+
       appStateService.removeList(list);
       loadSidebar();
-      refreshContentArea();
+
+      // Only refresh content area if we deleted the selected list
+      if (isDeletingSelectedList) {
+        refreshContentArea();
+      }
     }
   }
 
