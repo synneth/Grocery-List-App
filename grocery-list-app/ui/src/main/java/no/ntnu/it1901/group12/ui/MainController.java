@@ -550,14 +550,27 @@ public class MainController {
     scrollPane.setStyle("-fx-background-color: transparent; -fx-border-color: transparent;"); // Remove default border
     VBox.setVgrow(scrollPane, Priority.ALWAYS); // Let scrollPane expand to fill available space
 
-    // Add "Add item" button at bottom
+    // Create button bar with "Add item" and "Clear completed" buttons
     Button addItemButton = createActionButton(
         FontAwesomeIcons.CIRCLE_PLUS,
         "Add item",
         () -> handleAddItem(list)
     );
 
-    contentContainer.getChildren().addAll(header, scrollPane, addItemButton);
+    Button clearCompletedButton = createActionButton(
+        FontAwesomeIcons.CIRCLE_MINUS,
+        "Clear completed",
+        () -> handleClearCompleted(list)
+    );
+
+    // Create HBox to hold both buttons with equal widths
+    HBox buttonBar = new HBox(10, addItemButton, clearCompletedButton);
+    HBox.setHgrow(addItemButton, Priority.ALWAYS);
+    HBox.setHgrow(clearCompletedButton, Priority.ALWAYS);
+    addItemButton.setMaxWidth(Double.MAX_VALUE);
+    clearCompletedButton.setMaxWidth(Double.MAX_VALUE);
+
+    contentContainer.getChildren().addAll(header, scrollPane, buttonBar);
 
     // Add content container to main layout
     mainLayout.getChildren().add(contentContainer);
@@ -635,6 +648,16 @@ public class MainController {
       refreshContentArea();
       openEditPanelForItem(newItem, list);
     }
+  }
+
+  /**
+   * Handles clearing all completed items from a list.
+   *
+   * @param list the list to clear completed items from
+   */
+  private void handleClearCompleted(GroceryList list) {
+    // TODO: Will implement confirmation dialog and logic in next commit
+    System.out.println("Clear completed clicked for list: " + list.getName());
   }
 
   /**
