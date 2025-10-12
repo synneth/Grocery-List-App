@@ -522,8 +522,12 @@ public class MainController {
       // Create ItemRowView with ViewModel (auto-binds for live updates)
       ItemRowView itemView = new ItemRowView(viewModel);
 
-      // Wire click handler to open edit panel (excluding checkbox clicks)
+      // Wire click handler to open edit panel (left-click only, excluding checkbox clicks)
       itemView.setOnMouseClicked(event -> {
+        // Only respond to left-clicks (not right-clicks for context menu)
+        if (event.getButton() != javafx.scene.input.MouseButton.PRIMARY) {
+          return;
+        }
         // Don't open panel if click was on checkbox (checkbox handles its own click via ViewModel)
         if (event.getTarget() == itemView.getCheckboxIcon()) {
           return; // Checkbox click already handled by ViewModel
@@ -531,6 +535,9 @@ public class MainController {
         openEditPanelForItem(item, list);
         event.consume();
       });
+
+      // Wire context menu handler
+      itemView.setContextMenuHandler(view -> buildItemContextMenu(item, list, view));
 
       itemsContainer.getChildren().add(itemView);
       itemRowViewMap.put(item, itemView); // Track for dynamic updates
@@ -655,7 +662,11 @@ public class MainController {
         removeItemRowView(item);
         appStateService.removeItemFromList(list, item);
         updateListItemCount(list);
-        closeEditPanel();
+
+        // Only close edit panel if we're deleting the item currently being edited
+        if (editPanelOpen && editPanel.getViewModel().getItem().equals(item)) {
+          closeEditPanel();
+        }
       }
       // If user clicked Cancel, do nothing
     });
@@ -754,8 +765,12 @@ public class MainController {
     // Create ItemRowView with ViewModel (auto-binds for live updates)
     ItemRowView itemView = new ItemRowView(viewModel);
 
-    // Wire click handler to open edit panel (excluding checkbox clicks)
+    // Wire click handler to open edit panel (left-click only, excluding checkbox clicks)
     itemView.setOnMouseClicked(event -> {
+      // Only respond to left-clicks (not right-clicks for context menu)
+      if (event.getButton() != javafx.scene.input.MouseButton.PRIMARY) {
+        return;
+      }
       // Don't open panel if click was on checkbox (checkbox handles its own click via ViewModel)
       if (event.getTarget() == itemView.getCheckboxIcon()) {
         return; // Checkbox click already handled by ViewModel
@@ -763,6 +778,9 @@ public class MainController {
       openEditPanelForItem(item, list);
       event.consume();
     });
+
+    // Wire context menu handler
+    itemView.setContextMenuHandler(view -> buildItemContextMenu(item, list, view));
 
     // Add to container and track in map
     itemsContainer.getChildren().add(itemView);
@@ -879,6 +897,36 @@ public class MainController {
         refreshContentArea();
       }
     }
+  }
+
+  /**
+   * Builds and shows the context menu for an item row.
+   */
+  private void buildItemContextMenu(GroceryItem item, GroceryList list, ItemRowView itemView) {
+    // Close any existing context menu first
+    if (currentContextMenu != null && currentContextMenu.isShowing()) {
+      currentContextMenu.hide();
+    }
+
+    ContextMenu contextMenu = new ContextMenu();
+    currentContextMenu = contextMenu;
+
+    // Edit menu item
+    MenuItem editItem = new MenuItem("Edit");
+    Label editIcon = FontAwesomeIcon.createIcon(FontAwesomeIcons.EDIT, 14);
+    editIcon.setStyle("-fx-text-fill: #606060;");
+    editItem.setGraphic(editIcon);
+    editItem.setOnAction(e -> openEditPanelForItem(item, list));
+
+    // Delete menu item
+    MenuItem deleteItem = new MenuItem("Delete");
+    Label deleteIcon = FontAwesomeIcon.createIcon(FontAwesomeIcons.TRASH_CAN, 14);
+    deleteIcon.setStyle("-fx-text-fill: #606060;");
+    deleteItem.setGraphic(deleteIcon);
+    deleteItem.setOnAction(e -> handleDeleteItem(item, list));
+
+    contextMenu.getItems().addAll(editItem, deleteItem);
+    contextMenu.show(itemView, javafx.geometry.Side.BOTTOM, 0, 0);
   }
 
   /**

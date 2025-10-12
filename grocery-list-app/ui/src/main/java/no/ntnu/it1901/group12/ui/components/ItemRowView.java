@@ -184,6 +184,20 @@ public class ItemRowView extends HBox {
   }
 
   /**
+   * Sets the callback to invoke when the context menu should be shown.
+   *
+   * @param callback function that receives this ItemRowView to build the context menu
+   */
+  public void setContextMenuHandler(Consumer<ItemRowView> callback) {
+    // Set up right-click handler
+    this.setOnContextMenuRequested(event -> {
+      if (callback != null) {
+        callback.accept(this);
+      }
+    });
+  }
+
+  /**
    * Updates the visual appearance based on checked state.
    */
   private void updateVisualState() {
