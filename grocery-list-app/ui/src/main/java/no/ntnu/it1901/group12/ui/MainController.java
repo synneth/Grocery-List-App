@@ -656,8 +656,51 @@ public class MainController {
    * @param list the list to clear completed items from
    */
   private void handleClearCompleted(GroceryList list) {
-    // TODO: Will implement confirmation dialog and logic in next commit
-    System.out.println("Clear completed clicked for list: " + list.getName());
+    // Count checked items
+    int checkedCount = 0;
+    for (GroceryItem item : list.getItems()) {
+      if (item.isChecked()) {
+        checkedCount++;
+      }
+    }
+
+    // If no checked items, do nothing
+    if (checkedCount == 0) {
+      return;
+    }
+
+    // Show confirmation dialog
+    Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
+    alert.setTitle("Clear Completed");
+    alert.setHeaderText(null);
+    alert.setContentText("Remove " + checkedCount + " completed item" + (checkedCount > 1 ? "s" : "") + "?");
+
+    // Customize button text
+    ButtonType cancelButton = new ButtonType("Cancel");
+    ButtonType removeButton = new ButtonType("Remove");
+    alert.getButtonTypes().setAll(cancelButton, removeButton);
+
+    // Show dialog and wait for user response
+    alert.showAndWait().ifPresent(response -> {
+      if (response == removeButton) {
+        // User confirmed - remove checked items
+        java.util.List<GroceryItem> removedItems = appStateService.removeCheckedItemsFromList(list);
+
+        // Update sidebar item count
+        updateListItemCount(list);
+
+        // Remove item rows from UI dynamically (preserves edit panel)
+        for (GroceryItem removedItem : removedItems) {
+          removeItemRowView(removedItem);
+        }
+
+        // Close edit panel ONLY if the edited item was deleted
+        if (editPanelOpen && removedItems.contains(editPanel.getViewModel().getItem())) {
+          closeEditPanel();
+        }
+      }
+      // If user clicked Cancel, do nothing
+    });
   }
 
   /**
