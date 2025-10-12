@@ -358,4 +358,77 @@ class AppStateServiceTest {
 
     assertThrows(UnsupportedOperationException.class, () -> groups.add(new Group("Hack")));
   }
+
+  // ===== Item Management Tests =====
+
+  @Test
+  void testAddItemToListAddsItemAndSaves() throws IOException {
+    GroceryList list = service.addList("Shopping");
+    GroceryItem item = new GroceryItem("Milk");
+
+    service.addItemToList(list, item);
+
+    assertEquals(1, list.getItemCount());
+    assertTrue(list.getItems().contains(item));
+    verify(mockDataStore, times(2)).save(any(AppState.class)); // Once for addList, once for addItem
+  }
+
+  @Test
+  void testAddItemToListWithNullListThrowsException() {
+    GroceryItem item = new GroceryItem("Milk");
+    assertThrows(IllegalArgumentException.class, () -> service.addItemToList(null, item));
+  }
+
+  @Test
+  void testAddItemToListWithNullItemThrowsException() {
+    GroceryList list = service.addList("Shopping");
+    assertThrows(IllegalArgumentException.class, () -> service.addItemToList(list, null));
+  }
+
+  @Test
+  void testRemoveItemFromListRemovesItemAndSaves() throws IOException {
+    GroceryList list = service.addList("Shopping");
+    GroceryItem item = new GroceryItem("Milk");
+    service.addItemToList(list, item);
+
+    boolean removed = service.removeItemFromList(list, item);
+
+    assertTrue(removed);
+    assertEquals(0, list.getItemCount());
+    assertFalse(list.getItems().contains(item));
+    verify(mockDataStore, times(3)).save(any(AppState.class)); // addList, addItem, removeItem
+  }
+
+  @Test
+  void testRemoveItemFromListReturnsFalseWhenItemNotFound() throws IOException {
+    GroceryList list = service.addList("Shopping");
+    GroceryItem item = new GroceryItem("Milk");
+    GroceryItem notInList = new GroceryItem("Bread");
+    service.addItemToList(list, item);
+
+    boolean removed = service.removeItemFromList(list, notInList);
+
+    assertFalse(removed);
+    assertEquals(1, list.getItemCount()); // Item should still be there
+    verify(mockDataStore, times(2)).save(any(AppState.class)); // Only addList and addItem, no remove save
+  }
+
+  @Test
+  void testRemoveItemFromListWithNullListThrowsException() {
+    GroceryItem item = new GroceryItem("Milk");
+    assertThrows(IllegalArgumentException.class, () -> service.removeItemFromList(null, item));
+  }
+
+  @Test
+  void testRemoveItemFromListWithNullItemThrowsException() {
+    GroceryList list = service.addList("Shopping");
+    assertThrows(IllegalArgumentException.class, () -> service.removeItemFromList(list, null));
+  }
+
+  @Test
+  void testSaveCurrentStateCallsSave() throws IOException {
+    service.saveCurrentState();
+
+    verify(mockDataStore, times(1)).save(any(AppState.class));
+  }
 }

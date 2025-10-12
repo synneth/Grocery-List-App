@@ -31,6 +31,7 @@ public class ListItemView extends HBox {
   private boolean selected = false;
   private Label nameLabel;
   private TextField nameField;
+  private Label countLabel;
   private String currentName;
   private BiConsumer<String, String> renameCallback; // (oldName, newName) -> void
   private boolean isEditing = false;
@@ -91,7 +92,7 @@ public class ListItemView extends HBox {
     HBox.setHgrow(spacer, Priority.ALWAYS);
 
     // Item count
-    Label countLabel = new Label(String.valueOf(itemCount));
+    countLabel = new Label(String.valueOf(itemCount));
     countLabel.setStyle("-fx-font-size: 12px; -fx-text-fill: #808080;");
 
     getChildren().addAll(iconLabel, nameLabel, nameField, spacer, countLabel);
@@ -124,6 +125,15 @@ public class ListItemView extends HBox {
    */
   public void setOnRename(BiConsumer<String, String> callback) {
     this.renameCallback = callback;
+  }
+
+  /**
+   * Updates the displayed item count.
+   *
+   * @param newCount the new item count to display
+   */
+  public void updateCount(int newCount) {
+    countLabel.setText(String.valueOf(newCount));
   }
 
   /**
