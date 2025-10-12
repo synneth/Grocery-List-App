@@ -6,6 +6,8 @@ import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import javafx.application.Platform;
+import javafx.beans.property.IntegerProperty;
+import javafx.beans.property.SimpleIntegerProperty;
 import javafx.fxml.FXML;
 import javafx.geometry.Pos;
 import javafx.scene.control.Alert;
@@ -68,6 +70,9 @@ public class MainController {
   private boolean editPanelOpen = false;
   private HBox mainLayout; // Wrapper for content and edit panel
   private VBox itemsContainer; // Container for item rows (for dynamic updates)
+
+  // Track checked item count for reactive button state
+  private IntegerProperty checkedItemCount;
 
   /**
    * Initializes the controller after FXML elements have been injected.
@@ -512,12 +517,30 @@ public class MainController {
     // Create scrollable area for items
     this.itemsContainer = new VBox(5); // 5px spacing between items (store reference for dynamic updates)
 
+    // Initialize checked item count for reactive button state
+    int initialCheckedCount = 0;
+    for (GroceryItem item : list.getItems()) {
+      if (item.isChecked()) {
+        initialCheckedCount++;
+      }
+    }
+    this.checkedItemCount = new SimpleIntegerProperty(initialCheckedCount);
+
     for (GroceryItem item : list.getItems()) {
       // Get or create ViewModel for this item (shared with EditPanelView)
       GroceryItemViewModel viewModel = itemViewModelMap.computeIfAbsent(
           item,
           i -> new GroceryItemViewModel(i, appStateService)
       );
+
+      // Add listener to track checked state changes for button reactivity
+      viewModel.checkedProperty().addListener((obs, wasChecked, isChecked) -> {
+        if (isChecked && !wasChecked) {
+          checkedItemCount.set(checkedItemCount.get() + 1);
+        } else if (!isChecked && wasChecked) {
+          checkedItemCount.set(checkedItemCount.get() - 1);
+        }
+      });
 
       // Create ItemRowView with ViewModel (auto-binds for live updates)
       ItemRowView itemView = new ItemRowView(viewModel);
@@ -550,14 +573,54 @@ public class MainController {
     scrollPane.setStyle("-fx-background-color: transparent; -fx-border-color: transparent;"); // Remove default border
     VBox.setVgrow(scrollPane, Priority.ALWAYS); // Let scrollPane expand to fill available space
 
-    // Add "Add item" button at bottom
+    // Create button bar with "Add item" and "Clear completed" buttons
     Button addItemButton = createActionButton(
         FontAwesomeIcons.CIRCLE_PLUS,
         "Add item",
         () -> handleAddItem(list)
     );
 
-    contentContainer.getChildren().addAll(header, scrollPane, addItemButton);
+    Button clearCompletedButton = createActionButton(
+        FontAwesomeIcons.CIRCLE_MINUS,
+        "Clear completed",
+        () -> handleClearCompleted(list)
+    );
+
+    // Bind button disable property to checked item count (disabled when count == 0)
+    clearCompletedButton.disableProperty().bind(checkedItemCount.isEqualTo(0));
+
+    // Add disabled styling
+    clearCompletedButton.disabledProperty().addListener((obs, wasDisabled, isDisabled) -> {
+      if (isDisabled) {
+        clearCompletedButton.setStyle(
+            "-fx-background-color: #f5f5f5; " +
+            "-fx-border-color: #e0e0e0; " +
+            "-fx-border-radius: 4; " +
+            "-fx-background-radius: 4; " +
+            "-fx-padding: 8 16; " +
+            "-fx-opacity: 0.5; " +
+            "-fx-cursor: default;"
+        );
+      } else {
+        clearCompletedButton.setStyle(
+            "-fx-background-color: white; " +
+            "-fx-border-color: #d0d0d0; " +
+            "-fx-border-radius: 4; " +
+            "-fx-background-radius: 4; " +
+            "-fx-padding: 8 16; " +
+            "-fx-cursor: hand;"
+        );
+      }
+    });
+
+    // Create HBox to hold both buttons with equal widths
+    HBox buttonBar = new HBox(10, addItemButton, clearCompletedButton);
+    HBox.setHgrow(addItemButton, Priority.ALWAYS);
+    HBox.setHgrow(clearCompletedButton, Priority.ALWAYS);
+    addItemButton.setMaxWidth(Double.MAX_VALUE);
+    clearCompletedButton.setMaxWidth(Double.MAX_VALUE);
+
+    contentContainer.getChildren().addAll(header, scrollPane, buttonBar);
 
     // Add content container to main layout
     mainLayout.getChildren().add(contentContainer);
@@ -635,6 +698,62 @@ public class MainController {
       refreshContentArea();
       openEditPanelForItem(newItem, list);
     }
+  }
+
+  /**
+   * Handles clearing all completed items from a list.
+   *
+   * @param list the list to clear completed items from
+   */
+  private void handleClearCompleted(GroceryList list) {
+    // Count checked items
+    int checkedCount = 0;
+    for (GroceryItem item : list.getItems()) {
+      if (item.isChecked()) {
+        checkedCount++;
+      }
+    }
+
+    // If no checked items, do nothing
+    if (checkedCount == 0) {
+      return;
+    }
+
+    // Show confirmation dialog
+    Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
+    alert.setTitle("Clear Completed");
+    alert.setHeaderText(null);
+    alert.setContentText("Remove " + checkedCount + " completed item" + (checkedCount > 1 ? "s" : "") + "?");
+
+    // Customize button text
+    ButtonType cancelButton = new ButtonType("Cancel");
+    ButtonType removeButton = new ButtonType("Remove");
+    alert.getButtonTypes().setAll(cancelButton, removeButton);
+
+    // Show dialog and wait for user response
+    alert.showAndWait().ifPresent(response -> {
+      if (response == removeButton) {
+        // User confirmed - remove checked items
+        java.util.List<GroceryItem> removedItems = appStateService.removeCheckedItemsFromList(list);
+
+        // Update sidebar item count
+        updateListItemCount(list);
+
+        // Remove item rows from UI dynamically (preserves edit panel)
+        for (GroceryItem removedItem : removedItems) {
+          removeItemRowView(removedItem);
+        }
+
+        // Reset checked count to 0 (all checked items have been removed)
+        checkedItemCount.set(0);
+
+        // Close edit panel ONLY if the edited item was deleted
+        if (editPanelOpen && removedItems.contains(editPanel.getViewModel().getItem())) {
+          closeEditPanel();
+        }
+      }
+      // If user clicked Cancel, do nothing
+    });
   }
 
   /**
@@ -762,6 +881,15 @@ public class MainController {
         i -> new GroceryItemViewModel(i, appStateService)
     );
 
+    // Add listener to track checked state changes for button reactivity
+    viewModel.checkedProperty().addListener((obs, wasChecked, isChecked) -> {
+      if (isChecked && !wasChecked) {
+        checkedItemCount.set(checkedItemCount.get() + 1);
+      } else if (!isChecked && wasChecked) {
+        checkedItemCount.set(checkedItemCount.get() - 1);
+      }
+    });
+
     // Create ItemRowView with ViewModel (auto-binds for live updates)
     ItemRowView itemView = new ItemRowView(viewModel);
 
@@ -798,6 +926,11 @@ public class MainController {
   private void removeItemRowView(GroceryItem item) {
     ItemRowView itemView = itemRowViewMap.get(item);
     if (itemView != null) {
+      // Adjust checked count if removing a checked item
+      if (item.isChecked() && checkedItemCount != null) {
+        checkedItemCount.set(checkedItemCount.get() - 1);
+      }
+
       // Remove from container
       itemsContainer.getChildren().remove(itemView);
 
