@@ -17,7 +17,9 @@ A JavaFX-based desktop application for managing grocery shopping lists. Organize
 In the Eclipse Che terminal:
 
 ```bash
-cd grocery-list-app && mvn clean install -DskipTests && mvn -pl ui javafx:run
+cd grocery-list-app
+mvn clean install -DskipTests
+mvn -pl ui javafx:run
 ```
 
 This will:
@@ -34,7 +36,8 @@ This will:
 To run all tests with coverage reports:
 
 ```bash
-cd grocery-list-app && mvn clean verify
+cd grocery-list-app
+mvn clean verify
 ```
 
 This will:
@@ -43,11 +46,19 @@ This will:
 
 ### View Coverage Reports
 
-After running tests, coverage reports are available at:
+After running tests, HTML coverage reports are generated at:
+- `grocery-list-app/core/target/site/jacoco/index.html`
+- `grocery-list-app/persistence/target/site/jacoco/index.html`
+- `grocery-list-app/ui/target/site/jacoco/index.html`
 
-- [`grocery-list-app/core/target/site/jacoco/index.html`](grocery-list-app/core/target/site/jacoco/index.html)
-- [`grocery-list-app/persistence/target/site/jacoco/index.html`](grocery-list-app/persistence/target/site/jacoco/index.html)
-- [`grocery-list-app/ui/target/site/jacoco/index.html`](grocery-list-app/ui/target/site/jacoco/index.html)
+To view them in Eclipse Che:
+
+```bash
+cd grocery-list-app/core/target/site/jacoco
+python3 -m http.server 8080
+```
+
+Then access the report via the workspace's **`8080-tcp`** endpoint. Repeat for other modules by changing the directory.
 
 ---
 
