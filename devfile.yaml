@@ -42,4 +42,21 @@ components:
           protocol: http
           targetPort: 5500
 
+commands:
+  - id: run
+    exec:
+      label: "Run Application"
+      component: grocery-list-app
+      workingDir: ${PROJECT_SOURCE}
+      commandLine: "cd grocery-list-app && mvn clean install -DskipTests && mvn -pl ui javafx:run"
+      group:
+        kind: run
 
+  - id: test
+    exec:
+      label: "Run Tests with Coverage"
+      component: grocery-list-app
+      workingDir: ${PROJECT_SOURCE}
+      commandLine: "cd grocery-list-app && mvn clean verify && echo '\n✓ Tests complete! Coverage reports generated at:' && echo '  - core/target/site/jacoco/index.html' && echo '  - persistence/target/site/jacoco/index.html' && echo '  - ui/target/site/jacoco/index.html'"
+      group:
+        kind: test

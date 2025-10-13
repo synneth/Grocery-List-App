@@ -1,29 +1,73 @@
 # Work Practices
 
-## Task Management
-- **Issues are the starting point for all work.**
-Every coding task, bug fix, documentation update, or technical improvement must be created as an Issue in GitHub
-- Issues follow the team´s standard for **title. description and labels.**
-- Once work begins, it is always linked to a **dedicated branch** named after the Issue. 
+## Daily Scrum Meetings
 
-## Branches
-- Each task (Issue) has its own branch
-- Branches are linked to Issues through Pull Requests (PRs) using closing keywords (`Fixes #42`, `Closes #42`, etc.).  
-- See the [branch naming conventions](../conventions/git-branches.md) for detailed rules.
+We held daily 10-minute scrum meetings via Discord to maintain alignment and plan our work.
 
-## Milestones
-- **Milestones** in GitHub are used to group tasks related to a specific delivery or release.  
-- All Issues that belong to a delivery must be linked to the correct Milestone (e.g., `Release 2`).  
+**Format:**
+- Daily standup (10 minutes)
+- Each member shares: What they worked on, what they're working on next, any blockers
+- Weekly planning discussions for upcoming sprint work
+- Quick architectural decisions and design discussions
+
+**Scrum Master:** Waldems 
+
 
 ## Pair Programming
-- The team works using **pair programming whenever possible**, but not for every task. 
-- When pairing, two developers collaborate on the same task with the following roles:  
-  - **Driver** — writes the code.  
-  - **Navigator** — reviews the approach, asks questions, and ensures code quality. 
-- Roles are switched regularly to ensure shared understanding.  
-- Commits must document collaboration using the *Co-authored-by* footer:  
 
-```text
-Commit message in imperative form
-Co-authored-by: Name <email>
-Co-authored-by: Name <email>
+We used pair programming when possible.
+
+Pair programming sessions were scheduled when team members were available. We found it valuable for maintaining code quality and spreading knowledge across the team, though not all work required pairing.
+
+## Work Delegation
+
+In addition to pair programming, we delegated tasks that could be completed independently. This allowed parallel work and gave team members autonomy.
+
+**Delegation approach:**
+- Tasks assigned via GitHub issues on the work delegation board
+- Each member owned their assigned issues
+- Regular check-ins during daily scrums to track progress
+- Pull requests reviewed by other team members before merging
+
+
+## System Architect Role
+
+As the project grew in complexity, we found it necessary to have someone with a holistic view of the application architecture to coordinate how different components communicate.
+
+**Role: System Architect (Waldems)**
+
+**Responsibilities:**
+- Maintain architectural vision across all modules (core, persistence, ui)
+- Coordinate component communication
+- Review design decisions for consistency with overall architecture
+- Guide module boundaries and dependency management
+
+**Why this was necessary:**
+- Multi-module Maven project required clear boundaries between modules
+- UI, service, and persistence layers needed coordinated design
+- MVVM pattern required consistent implementation across views
+
+**Trade-offs:**
+- Waldems took on more work and responsibility
+- Required more coordination overhead
+
+**Benefits:**
+- Faster decision-making on architectural questions
+- Consistent patterns across the codebase
+- Clear direction when integrating new features
+
+
+## Retrospective
+
+Our work practices evolved throughout the project:
+
+**What worked:**
+- Daily scrums kept everyone aligned with minimal time investment
+- Pair programming improved code quality and knowledge sharing
+- Having a designated architect increased direction and efficency
+- Work delegation board made it clear who owned what
+
+**What we'd improve:**
+- Better load balancing (architect role added significant responsibility)
+- More explicit architectural planning earlier
+

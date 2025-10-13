@@ -1,38 +1,80 @@
 # Grocery List App
 
-This repository contains our IT1901 group project - a comprehensive JavaFX-based grocery list management application.
+A JavaFX-based desktop application for managing grocery shopping lists. Organize your shopping needs into multiple lists and groups, track purchased items, and benefit from automatic data persistence.
 
-**Coding project folder:** `grocery-list-app/`
+**Java Project Location:** [`grocery-list-app/`](grocery-list-app/)
 
-## ☁️ Open in Eclipse Che
-Open the project directly in Eclipse Che:
+---
+
+## Run in Eclipse Che
+
+### Open Workspace
+
 **[Open in Eclipse Che](https://che.stud.ntnu.no/#https://git.ntnu.no/IT1901-2025-groups/gr2512)**
 
-### Running JavaFX Applications in Eclipse Che
-To run and view the JavaFX GUI application in Eclipse Che:
+### Run the Application
 
-1. **Run the application** in the terminal:
-   ```bash
-   cd grocery-list-app
-   mvn javafx:run
-   ```
+In the Eclipse Che terminal:
 
-2. **Access the GUI** via the desktop interface:
-   - Look for the **Endpoints** section in your workspace
-   - Click on the **`6080-desktop-ui`** endpoint
-   - This opens a virtual Linux desktop in a new browser tab
-   - Your JavaFX application will appear in this desktop environment
+```bash
+run
+```
 
+This command will:
+- Build the project (skipping tests for speed)
+- Launch the JavaFX application
 
-## 🔧 Requirements
-- **Java 21** or later
-- **Maven 3.9.4** or later
-- **Libraries:** JavaFX 21.0.1 (controls, fxml), Jackson 2.18.0, JUnit 5.10.1
+**Access the GUI:**
+1. Look for the **Endpoints** section in your workspace
+2. Click on the **`6080-desktop-ui`** endpoint
+3. The JavaFX application will appear in the virtual desktop
 
-## 📚 Documentation
-- **[Release 1 Documentation](docs/release1/README.md)** - Application overview with screenshots
-- TODO add release 2 doc link
-- TODO add CONTRIBUTING.md link
-- TODO add ai-tools.md link
+### Run Tests
+
+To run all tests with coverage reports:
+
+```bash
+test
+```
+
+This will:
+- Execute all tests across all modules
+- Generate coverage reports for each module
+
+### View Coverage Reports
+
+After running tests, coverage reports are available at:
+
+- [`grocery-list-app/core/target/site/jacoco/index.html`](grocery-list-app/core/target/site/jacoco/index.html)
+- [`grocery-list-app/persistence/target/site/jacoco/index.html`](grocery-list-app/persistence/target/site/jacoco/index.html)
+- [`grocery-list-app/ui/target/site/jacoco/index.html`](grocery-list-app/ui/target/site/jacoco/index.html)
+
+---
+
+## Local Development
+
+### Prerequisites
+
+- **Java 21** (OpenJDK)
+- **Maven 3.x**
+
+### Technology Stack
+
+- **Java 21** (OpenJDK)
+- **Maven** (multi-module project)
+- **JavaFX 21** (UI framework)
+- **Jackson 2.15.2** (JSON serialization)
+- **JUnit 5**, **Mockito** (testing)
+- **Checkstyle**, **SpotBugs**, **PMD**, **JaCoCo** (code quality)
+
+---
+
+## Documentation
+
+- **[User Stories](user-stories.md)** - Feature specifications tracked as GitHub issues
+- **[Project Documentation](grocery-list-app/README.md)** - Architecture, design patterns, and detailed build instructions
+- **[Release 2 Documentation](docs/release2/)** - Workflow, team practices, code quality, persistence, and AI tools usage
+
+---
 
 
