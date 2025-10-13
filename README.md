@@ -17,10 +17,10 @@ A JavaFX-based desktop application for managing grocery shopping lists. Organize
 In the Eclipse Che terminal:
 
 ```bash
-run
+cd grocery-list-app && mvn clean install -DskipTests && mvn -pl ui javafx:run
 ```
 
-This command will:
+This will:
 - Build the project (skipping tests for speed)
 - Launch the JavaFX application
 
@@ -34,7 +34,7 @@ This command will:
 To run all tests with coverage reports:
 
 ```bash
-test
+cd grocery-list-app && mvn clean verify
 ```
 
 This will:
