@@ -33,7 +33,7 @@ body:
         - Workflow/process documentation
         - Other
     validations:
-      required: true
+      required: false
 
   - type: textarea
     id: description
@@ -42,7 +42,7 @@ body:
       description: What documentation needs to be created or updated?
       placeholder: Describe what documentation is needed and why...
     validations:
-      required: true
+      required: false
 
   - type: textarea
     id: location

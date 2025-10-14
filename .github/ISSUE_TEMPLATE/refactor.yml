@@ -37,7 +37,7 @@ body:
         - Build/tooling configuration
         - Other
     validations:
-      required: true
+      required: false
 
   - type: textarea
     id: current-state
@@ -46,7 +46,7 @@ body:
       description: Describe the current implementation and what makes it problematic
       placeholder: "What exists now and why does it need to be refactored?"
     validations:
-      required: true
+      required: false
 
   - type: textarea
     id: proposed-changes
@@ -55,7 +55,7 @@ body:
       description: Describe the refactoring changes you propose
       placeholder: "How should the code be restructured or improved?"
     validations:
-      required: true
+      required: false
 
   - type: textarea
     id: benefits
@@ -70,7 +70,7 @@ body:
         - Easier to extend/modify
         - Better performance
     validations:
-      required: true
+      required: false
 
   - type: textarea
     id: affected-areas

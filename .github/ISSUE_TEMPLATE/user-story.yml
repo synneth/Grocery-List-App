@@ -10,7 +10,7 @@ body:
       description: Describe the user story in the format "As a [type of user], I want [goal] so that [reason]"
       placeholder: "As a [user type], I want [goal] so that [benefit/value]"
     validations:
-      required: true
+      required: false
 
   - type: textarea
     id: acceptance-criteria
@@ -22,7 +22,7 @@ body:
         - [ ] Criterion 2
         - [ ] Criterion 3
     validations:
-      required: true
+      required: false
 
   - type: textarea
     id: description
