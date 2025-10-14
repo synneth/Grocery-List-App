@@ -32,7 +32,7 @@ import no.ntnu.it1901.group12.ui.components.GroupItemView;
 import no.ntnu.it1901.group12.ui.components.ItemRowView;
 import no.ntnu.it1901.group12.ui.components.ListHeaderView;
 import no.ntnu.it1901.group12.ui.components.ListItemView;
-import no.ntnu.it1901.group12.ui.service.AppStateService;
+import no.ntnu.it1901.group12.restserver.service.AppStateService;
 import no.ntnu.it1901.group12.ui.viewmodel.GroceryItemViewModel;
 
 /**

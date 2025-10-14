@@ -12,7 +12,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
 import no.ntnu.it1901.group12.core.model.GroceryItem;
-import no.ntnu.it1901.group12.ui.service.AppStateService;
+import no.ntnu.it1901.group12.restserver.service.AppStateService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 

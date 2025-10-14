@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- ===== AI-GENERATED START ===== -->
+<!--
+  SpotBugs exclusion configuration for REST server module.
+  This file suppresses specific bug patterns that are false positives
+-->
+
+<FindBugsFilter>
+    <!--
+      Suppress EI_EXPOSE_REP2 warnings for AppStateService.
+
+      Bug pattern: EI_EXPOSE_REP2 - May expose internal representation by storing
+      an externally mutable object into instance field
+    -->
+    <Match>
+        <Class name="no.ntnu.it1901.group12.restserver.service.AppStateService"/>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+    </Match>
+</FindBugsFilter>
+
+<!-- ===== AI-GENERATED END ===== -->

@@ -24,8 +24,6 @@
 
     <properties>
         <spring-boot.version>3.1.5</spring-boot.version>
-        <!-- Override JUnit version to match parent POM -->
-        <junit-jupiter.version>5.10.0</junit-jupiter.version>
     </properties>
 
     <dependencyManagement>
@@ -86,18 +84,52 @@
                 <artifactId>maven-surefire-plugin</artifactId>
             </plugin>
 
+            <!-- Checkstyle for code style enforcement -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-checkstyle-plugin</artifactId>
+            </plugin>
+
+            <!-- SpotBugs for static bug detection -->
+            <plugin>
+                <groupId>com.github.spotbugs</groupId>
+                <artifactId>spotbugs-maven-plugin</artifactId>
+                <configuration>
+                    <excludeFilterFile>${project.basedir}/spotbugs-exclude.xml</excludeFilterFile>
+                </configuration>
+            </plugin>
+
+            <!-- PMD for code quality analysis -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-pmd-plugin</artifactId>
+            </plugin>
+
             <!-- Spring Boot Maven Plugin -->
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
                 <version>${spring-boot.version}</version>
-                <executions>
-                    <execution>
-                        <goals>
-                            <goal>repackage</goal>
-                        </goals>
-                    </execution>
-                </executions>
+                <configuration>
+                    <!-- Skip repackaging so this JAR can be used as a dependency -->
+                    <skip>true</skip>
+                </configuration>
+            </plugin>
+
+            <!-- JaCoCo for test coverage reporting -->
+            <plugin>
+                <groupId>org.jacoco</groupId>
+                <artifactId>jacoco-maven-plugin</artifactId>
+                <configuration>
+                    <excludes>
+                        <!-- Exclude Spring Boot application entry point -->
+                        <exclude>**/RestServerApplication.class</exclude>
+                        <!-- Exclude health check controller (trivial example) -->
+                        <exclude>**/controller/HealthController.class</exclude>
+                        <!-- Exclude DTO classes (simple data holders) -->
+                        <exclude>**/dto/*.class</exclude>
+                    </excludes>
+                </configuration>
             </plugin>
         </plugins>
     </build>

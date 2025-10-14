@@ -1,4 +1,4 @@
-package no.ntnu.it1901.group12.ui.service;
+package no.ntnu.it1901.group12.restserver.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;

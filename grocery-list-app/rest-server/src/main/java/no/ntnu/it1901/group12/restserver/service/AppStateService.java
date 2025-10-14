@@ -1,4 +1,4 @@
-package no.ntnu.it1901.group12.ui.service;
+package no.ntnu.it1901.group12.restserver.service;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -94,7 +94,8 @@ public class AppStateService {
       }
     } catch (IOException e) {
       // Start with empty state if load fails
-      // TODO: Consider logging this error in future
+      System.err.println("Warning: Could not load existing data, starting with empty state: "
+          + e.getMessage());
     }
   }
 

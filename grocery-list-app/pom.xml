@@ -28,7 +28,7 @@
         <!-- Dependency versions -->
         <javafx.version>21</javafx.version>
         <jackson.version>2.15.2</jackson.version>
-        <junit.version>5.10.0</junit.version>
+        <junit.version>5.9.3</junit.version>
         <testfx.version>4.0.17</testfx.version>
         <mockito.version>5.5.0</mockito.version>
 
@@ -38,7 +38,7 @@
         <javafx-maven-plugin.version>0.0.8</javafx-maven-plugin.version>
         <checkstyle-plugin.version>3.3.0</checkstyle-plugin.version>
         <spotbugs-plugin.version>4.7.3.5</spotbugs-plugin.version>
-        <pmd-plugin.version>3.21.0</pmd-plugin.version>
+        <pmd-plugin.version>3.27.0</pmd-plugin.version>
         <jacoco-plugin.version>0.8.10</jacoco-plugin.version>
     </properties>
 

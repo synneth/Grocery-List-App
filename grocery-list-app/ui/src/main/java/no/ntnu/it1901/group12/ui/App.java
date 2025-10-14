@@ -6,7 +6,7 @@ import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
 import no.ntnu.it1901.group12.persistence.JsonDataStore;
-import no.ntnu.it1901.group12.ui.service.AppStateService;
+import no.ntnu.it1901.group12.restserver.service.AppStateService;
 
 /**
  * Main JavaFX Application class for the Grocery List application.

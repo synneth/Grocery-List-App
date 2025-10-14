@@ -37,6 +37,13 @@
             <version>${project.version}</version>
         </dependency>
 
+        <!-- REST Server module dependency (for AppStateService) -->
+        <dependency>
+            <groupId>no.ntnu.it1901.group12</groupId>
+            <artifactId>rest-server</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+
         <!-- JavaFX -->
         <dependency>
             <groupId>org.openjfx</groupId>

@@ -5,7 +5,7 @@ import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.property.StringProperty;
 import no.ntnu.it1901.group12.core.model.GroceryItem;
-import no.ntnu.it1901.group12.ui.service.AppStateService;
+import no.ntnu.it1901.group12.restserver.service.AppStateService;
 
 /**
  * ViewModel for GroceryItem that bridges the JavaFX UI and domain model.
