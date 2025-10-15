@@ -54,6 +54,21 @@ public class ListDto {
   }
 
   /**
+   * Converts this ListDto to a domain model GroceryList.
+   *
+   * @return a new GroceryList with this DTO's values
+   */
+  public GroceryList toDomain() {
+    GroceryList list = new GroceryList(name);
+    if (items != null) {
+      for (ItemDto itemDto : items) {
+        list.addItem(itemDto.toDomain());
+      }
+    }
+    return list;
+  }
+
+  /**
    * Generates a URL-friendly ID from a list name.
    *
    * <p>Converts to lowercase and replaces whitespace with hyphens.
