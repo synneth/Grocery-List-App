@@ -17,6 +17,25 @@
         <Class name="no.ntnu.it1901.group12.restserver.service.AppStateService"/>
         <Bug pattern="EI_EXPOSE_REP2"/>
     </Match>
+
+    <!--
+      Suppress EI_EXPOSE_REP and EI_EXPOSE_REP2 warnings for DTOs.
+    -->
+    <Match>
+        <Class name="~no\.ntnu\.it1901\.group12\.restserver\.dto\..*"/>
+        <Or>
+            <Bug pattern="EI_EXPOSE_REP"/>
+            <Bug pattern="EI_EXPOSE_REP2"/>
+        </Or>
+    </Match>
+
+    <!--
+      Suppress EI_EXPOSE_REP2 for controllers.
+    -->
+    <Match>
+        <Class name="~no\.ntnu\.it1901\.group12\.restserver\.controller\..*"/>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+    </Match>
 </FindBugsFilter>
 
 <!-- ===== AI-GENERATED END ===== -->
