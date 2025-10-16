@@ -1,0 +1,177 @@
+package no.ntnu.it1901.group12.ui.client;
+
+import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
+import static com.github.tomakehurst.wiremock.client.WireMock.delete;
+import static com.github.tomakehurst.wiremock.client.WireMock.deleteRequestedFor;
+import static com.github.tomakehurst.wiremock.client.WireMock.equalToJson;
+import static com.github.tomakehurst.wiremock.client.WireMock.get;
+import static com.github.tomakehurst.wiremock.client.WireMock.post;
+import static com.github.tomakehurst.wiremock.client.WireMock.put;
+import static com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+import com.github.tomakehurst.wiremock.WireMockServer;
+import com.github.tomakehurst.wiremock.core.WireMockConfiguration;
+import java.util.List;
+import no.ntnu.it1901.group12.restserver.dto.ListDto;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+class RestApiClientTest {
+
+  private WireMockServer wireMockServer;
+  private RestApiClient client;
+
+  @BeforeEach
+  void setUp() {
+    wireMockServer = new WireMockServer(WireMockConfiguration.options().port(8089));
+    wireMockServer.start();
+
+    client = new RestApiClient("http://localhost:8089/api");
+  }
+
+  @AfterEach
+  void tearDown() {
+    wireMockServer.stop();
+  }
+
+  // List operations tests
+
+  @Test
+  void testGetAllLists_ReturnsListsSuccessfully() throws Exception {
+    wireMockServer.stubFor(get(urlEqualTo("/api/lists"))
+        .willReturn(aResponse()
+            .withStatus(200)
+            .withHeader("Content-Type", "application/json")
+            .withBody("[{\"id\":\"groceries\",\"name\":\"Groceries\","
+                + "\"items\":[],\"groupId\":null}]")));
+
+    List<ListDto> lists = client.getAllLists();
+
+    assertNotNull(lists);
+    assertEquals(1, lists.size());
+    assertEquals("Groceries", lists.get(0).getName());
+    assertEquals("groceries", lists.get(0).getId());
+  }
+
+  @Test
+  void testGetListById_ReturnsListSuccessfully() throws Exception {
+    wireMockServer.stubFor(get(urlEqualTo("/api/lists/groceries"))
+        .willReturn(aResponse()
+            .withStatus(200)
+            .withHeader("Content-Type", "application/json")
+            .withBody("{\"id\":\"groceries\",\"name\":\"Groceries\","
+                + "\"items\":[],\"groupId\":null}")));
+
+    ListDto list = client.getListById("groceries");
+
+    assertNotNull(list);
+    assertEquals("Groceries", list.getName());
+    assertEquals("groceries", list.getId());
+  }
+
+  @Test
+  void testGetListById_ThrowsHttpException_WhenNotFound() {
+    wireMockServer.stubFor(get(urlEqualTo("/api/lists/nonexistent"))
+        .willReturn(aResponse()
+            .withStatus(404)
+            .withHeader("Content-Type", "application/json")
+            .withBody("{\"error\":\"List not found: nonexistent\"}")));
+
+    HttpException exception = assertThrows(HttpException.class,
+        () -> client.getListById("nonexistent"));
+
+    assertEquals(404, exception.getStatusCode());
+  }
+
+  @Test
+  void testCreateList_ReturnsCreatedList() throws Exception {
+    wireMockServer.stubFor(post(urlEqualTo("/api/lists"))
+        .withRequestBody(equalToJson("{\"name\":\"New List\"}"))
+        .willReturn(aResponse()
+            .withStatus(201)
+            .withHeader("Content-Type", "application/json")
+            .withBody("{\"id\":\"new-list\",\"name\":\"New List\","
+                + "\"items\":[],\"groupId\":null}")));
+
+    ListDto list = client.createList("New List");
+
+    assertNotNull(list);
+    assertEquals("New List", list.getName());
+    assertEquals("new-list", list.getId());
+  }
+
+  @Test
+  void testCreateList_ThrowsHttpException_WhenNameInvalid() {
+    wireMockServer.stubFor(post(urlEqualTo("/api/lists"))
+        .willReturn(aResponse()
+            .withStatus(400)
+            .withHeader("Content-Type", "application/json")
+            .withBody("{\"error\":\"List name cannot be empty\"}")));
+
+    HttpException exception = assertThrows(HttpException.class,
+        () -> client.createList(""));
+
+    assertEquals(400, exception.getStatusCode());
+  }
+
+  @Test
+  void testRenameList_ReturnsUpdatedList() throws Exception {
+    wireMockServer.stubFor(put(urlEqualTo("/api/lists/groceries"))
+        .withRequestBody(equalToJson("{\"name\":\"Updated Name\"}"))
+        .willReturn(aResponse()
+            .withStatus(200)
+            .withHeader("Content-Type", "application/json")
+            .withBody("{\"id\":\"updated-name\",\"name\":\"Updated Name\","
+                + "\"items\":[],\"groupId\":null}")));
+
+    ListDto list = client.renameList("groceries", "Updated Name");
+
+    assertNotNull(list);
+    assertEquals("Updated Name", list.getName());
+  }
+
+  @Test
+  void testRenameList_ThrowsHttpException_WhenNotFound() {
+    wireMockServer.stubFor(put(urlEqualTo("/api/lists/nonexistent"))
+        .willReturn(aResponse()
+            .withStatus(404)
+            .withHeader("Content-Type", "application/json")
+            .withBody("{\"error\":\"List not found\"}")));
+
+    HttpException exception = assertThrows(HttpException.class,
+        () -> client.renameList("nonexistent", "New Name"));
+
+    assertEquals(404, exception.getStatusCode());
+  }
+
+  @Test
+  void testDeleteList_SucceedsWithNoContent() throws Exception {
+    wireMockServer.stubFor(delete(urlEqualTo("/api/lists/groceries"))
+        .willReturn(aResponse()
+            .withStatus(204)));
+
+    // Should not throw
+    client.deleteList("groceries");
+
+    // Verify request was made
+    wireMockServer.verify(deleteRequestedFor(urlEqualTo("/api/lists/groceries")));
+  }
+
+  @Test
+  void testDeleteList_ThrowsHttpException_WhenNotFound() {
+    wireMockServer.stubFor(delete(urlEqualTo("/api/lists/nonexistent"))
+        .willReturn(aResponse()
+            .withStatus(404)
+            .withHeader("Content-Type", "application/json")
+            .withBody("{\"error\":\"List not found\"}")));
+
+    HttpException exception = assertThrows(HttpException.class,
+        () -> client.deleteList("nonexistent"));
+
+    assertEquals(404, exception.getStatusCode());
+  }
+}
