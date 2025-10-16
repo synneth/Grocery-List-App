@@ -1,9 +1,23 @@
 package no.ntnu.it1901.group12.restserver.controller;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
 import no.ntnu.it1901.group12.core.model.Group;
 import no.ntnu.it1901.group12.core.model.GroceryList;
+import no.ntnu.it1901.group12.restserver.dto.GroupDto;
+import no.ntnu.it1901.group12.restserver.dto.ListDto;
+import no.ntnu.it1901.group12.restserver.exception.ResourceNotFoundException;
 import no.ntnu.it1901.group12.restserver.service.AppStateService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -38,7 +52,7 @@ public class ListController {
    * @return the URL-friendly ID
    */
   private String generateId(String name) {
-    return name.toLowerCase().replaceAll("\\s+", "-");
+    return name.toLowerCase(Locale.ROOT).replaceAll("\\s+", "-");
   }
 
   /**
@@ -47,7 +61,8 @@ public class ListController {
    * <p>Searches both ungrouped lists and lists within groups.
    *
    * @param id the URL-friendly ID of the list
-   * @return the GroceryList if found, null otherwise
+   * @return the GroceryList if found
+   * @throws ResourceNotFoundException if no list with the given ID exists
    */
   private GroceryList findListById(String id) {
     // Search ungrouped lists
@@ -66,24 +81,169 @@ public class ListController {
       }
     }
 
-    return null;
+    throw new ResourceNotFoundException("List not found: " + id);
   }
 
   /**
-   * Determines the group ID for a given list.
+   * Gets all grocery lists (ungrouped and grouped).
    *
-   * <p>Returns the URL-friendly ID of the group containing the list,
-   * or null if the list is ungrouped.
-   *
-   * @param list the list to check
-   * @return the group ID if the list is in a group, null otherwise
+   * @return response with list of all ListDto objects
    */
-  private String getGroupIdForList(GroceryList list) {
+  @GetMapping
+  public ResponseEntity<List<ListDto>> getAllLists() {
+    // Get ungrouped lists
+    List<GroceryList> ungroupedLists = appStateService.getUngroupedLists();
+
+    // Get all groups and extract their lists
+    List<Group> groups = appStateService.getGroups();
+
+    // Combine all lists
+    List<GroceryList> allLists = new ArrayList<>(ungroupedLists);
+    for (Group group : groups) {
+      allLists.addAll(group.getLists());
+    }
+
+    // Convert to DTOs
+    List<ListDto> dtos = new ArrayList<>();
+    for (GroceryList list : allLists) {
+      // Find the group ID for this list (null if ungrouped)
+      String groupId = null;
+      for (Group group : groups) {
+        if (group.getLists().contains(list)) {
+          groupId = GroupDto.generateId(group.getName());
+          break;
+        }
+      }
+      dtos.add(ListDto.fromDomain(list, groupId));
+    }
+
+    return ResponseEntity.ok(dtos);
+  }
+
+  /**
+   * Gets a specific grocery list by ID.
+   *
+   * @param id the URL-friendly list ID
+   * @return response with the ListDto
+   */
+  @GetMapping("/{id}")
+  public ResponseEntity<ListDto> getListById(@PathVariable String id) {
+    GroceryList list = findListById(id);
+
+    // Find group ID (null if ungrouped)
+    String groupId = null;
     for (Group group : appStateService.getGroups()) {
       if (group.getLists().contains(list)) {
-        return generateId(group.getName());
+        groupId = GroupDto.generateId(group.getName());
+        break;
       }
     }
-    return null;
+
+    ListDto dto = ListDto.fromDomain(list, groupId);
+    return ResponseEntity.ok(dto);
+  }
+
+  /**
+   * Creates a new ungrouped grocery list.
+   *
+   * @param request the create list request with name
+   * @return response with the created ListDto
+   */
+  @PostMapping
+  public ResponseEntity<ListDto> createList(@RequestBody CreateListRequest request) {
+    // Validate request
+    if (request.getName() == null || request.getName().trim().isEmpty()) {
+      throw new IllegalArgumentException("List name cannot be empty");
+    }
+
+    // Create list (AppStateService validates name and uniqueness)
+    GroceryList newList = appStateService.addList(request.getName());
+
+    // Convert to DTO (groupId is null for new ungrouped list)
+    ListDto dto = ListDto.fromDomain(newList, null);
+
+    return ResponseEntity.status(HttpStatus.CREATED).body(dto);
+  }
+
+  /**
+   * Renames an existing grocery list.
+   *
+   * @param id the URL-friendly list ID
+   * @param request the rename request with new name
+   * @return response with the updated ListDto
+   */
+  @PutMapping("/{id}")
+  public ResponseEntity<ListDto> renameList(
+      @PathVariable String id,
+      @RequestBody RenameListRequest request) {
+
+    // Find list
+    GroceryList list = findListById(id);
+
+    // Validate new name
+    if (request.getName() == null || request.getName().trim().isEmpty()) {
+      throw new IllegalArgumentException("List name cannot be empty");
+    }
+
+    // Rename (AppStateService validates uniqueness)
+    boolean success = appStateService.renameList(list, request.getName());
+    if (!success) {
+      throw new IllegalArgumentException("List name must be unique and valid");
+    }
+
+    // Find group ID
+    String groupId = null;
+    for (Group group : appStateService.getGroups()) {
+      if (group.getLists().contains(list)) {
+        groupId = GroupDto.generateId(group.getName());
+        break;
+      }
+    }
+
+    ListDto dto = ListDto.fromDomain(list, groupId);
+    return ResponseEntity.ok(dto);
+  }
+
+  /**
+   * Deletes a grocery list and all its items.
+   *
+   * @param id the URL-friendly list ID
+   * @return response with no content
+   */
+  @DeleteMapping("/{id}")
+  public ResponseEntity<Void> deleteList(@PathVariable String id) {
+    GroceryList list = findListById(id);
+    appStateService.removeList(list);
+    return ResponseEntity.noContent().build();
+  }
+
+  /** Request body for creating a list. */
+  public static class CreateListRequest {
+    private String name;
+
+    public CreateListRequest() {}
+
+    public String getName() {
+      return name;
+    }
+
+    public void setName(String name) {
+      this.name = name;
+    }
+  }
+
+  /** Request body for renaming a list. */
+  public static class RenameListRequest {
+    private String name;
+
+    public RenameListRequest() {}
+
+    public String getName() {
+      return name;
+    }
+
+    public void setName(String name) {
+      this.name = name;
+    }
   }
 }
