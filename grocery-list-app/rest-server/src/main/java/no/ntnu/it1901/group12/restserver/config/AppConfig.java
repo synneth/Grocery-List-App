@@ -1,8 +1,5 @@
 package no.ntnu.it1901.group12.restserver.config;
 
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import no.ntnu.it1901.group12.persistence.DataStore;
 import no.ntnu.it1901.group12.persistence.JsonDataStore;
 import no.ntnu.it1901.group12.restserver.service.AppStateService;
