@@ -1,6 +1,7 @@
 package no.ntnu.it1901.group12.restserver.dto;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.stream.Collectors;
 import no.ntnu.it1901.group12.core.model.GroceryList;
 
@@ -78,7 +79,7 @@ public class ListDto {
    * @return the URL-friendly ID
    */
   private static String generateId(String name) {
-    return name.toLowerCase().replaceAll("\\s+", "-");
+    return name.toLowerCase(Locale.ROOT).replaceAll("\\s+", "-");
   }
 
   public String getId() {

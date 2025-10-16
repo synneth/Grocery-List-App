@@ -1,6 +1,7 @@
 package no.ntnu.it1901.group12.restserver.controller;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.stream.Collectors;
 import no.ntnu.it1901.group12.core.model.Group;
@@ -259,7 +260,7 @@ public class GroupController {
    * @return the URL-friendly ID
    */
   private String generateListId(String name) {
-    return name.toLowerCase().replaceAll("\\s+", "-");
+    return name.toLowerCase(Locale.ROOT).replaceAll("\\s+", "-");
   }
 
   /** Request body for creating a group. */
