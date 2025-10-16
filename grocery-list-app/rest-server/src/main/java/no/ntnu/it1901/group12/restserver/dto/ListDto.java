@@ -1,6 +1,7 @@
 package no.ntnu.it1901.group12.restserver.dto;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.stream.Collectors;
 import no.ntnu.it1901.group12.core.model.GroceryList;
 
@@ -54,6 +55,21 @@ public class ListDto {
   }
 
   /**
+   * Converts this ListDto to a domain model GroceryList.
+   *
+   * @return a new GroceryList with this DTO's values
+   */
+  public GroceryList toDomain() {
+    GroceryList list = new GroceryList(name);
+    if (items != null) {
+      for (ItemDto itemDto : items) {
+        list.addItem(itemDto.toDomain());
+      }
+    }
+    return list;
+  }
+
+  /**
    * Generates a URL-friendly ID from a list name.
    *
    * <p>Converts to lowercase and replaces whitespace with hyphens.
@@ -62,8 +78,8 @@ public class ListDto {
    * @param name the list name
    * @return the URL-friendly ID
    */
-  private static String generateId(String name) {
-    return name.toLowerCase().replaceAll("\\s+", "-");
+  public static String generateId(String name) {
+    return name.toLowerCase(Locale.ROOT).replaceAll("\\s+", "-");
   }
 
   public String getId() {
