@@ -78,7 +78,7 @@ public class ListDto {
    * @param name the list name
    * @return the URL-friendly ID
    */
-  private static String generateId(String name) {
+  public static String generateId(String name) {
     return name.toLowerCase(Locale.ROOT).replaceAll("\\s+", "-");
   }
 

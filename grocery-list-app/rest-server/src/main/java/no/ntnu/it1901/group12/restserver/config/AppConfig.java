@@ -20,21 +20,13 @@ public class AppConfig {
   /**
    * Creates a DataStore bean for JSON persistence.
    *
-   * <p>Uses a temporary directory for data storage during tests to ensure test isolation.
+   * <p>Uses the production data path for data storage.
    *
    * @return a JsonDataStore instance
    */
   @Bean
   public DataStore dataStore() {
-    try {
-      // Create a temporary directory for test data
-      Path tempDir = Files.createTempDirectory("grocery-list-test-data");
-      Path dataFile = tempDir.resolve("grocery-data.json");
-      return new JsonDataStore(dataFile.toString());
-    } catch (IOException e) {
-      // Fallback to ./data/grocery-data.json
-      return new JsonDataStore("./data/grocery-data.json");
-    }
+    return new JsonDataStore("./data/grocery-data.json");
   }
 
   /**

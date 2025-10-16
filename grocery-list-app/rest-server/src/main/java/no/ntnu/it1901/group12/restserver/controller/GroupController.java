@@ -1,12 +1,12 @@
 package no.ntnu.it1901.group12.restserver.controller;
 
 import java.util.List;
-import java.util.Locale;
 import java.util.Optional;
 import java.util.stream.Collectors;
 import no.ntnu.it1901.group12.core.model.Group;
 import no.ntnu.it1901.group12.core.model.GroceryList;
 import no.ntnu.it1901.group12.restserver.dto.GroupDto;
+import no.ntnu.it1901.group12.restserver.dto.ListDto;
 import no.ntnu.it1901.group12.restserver.exception.ResourceNotFoundException;
 import no.ntnu.it1901.group12.restserver.service.AppStateService;
 import org.springframework.http.HttpStatus;
@@ -232,7 +232,7 @@ public class GroupController {
   private GroceryList findListById(String id) {
     // Search ungrouped lists
     Optional<GroceryList> ungroupedMatch = appStateService.getUngroupedLists().stream()
-        .filter(list -> generateListId(list.getName()).equals(id))
+        .filter(list -> ListDto.generateId(list.getName()).equals(id))
         .findFirst();
     if (ungroupedMatch.isPresent()) {
       return ungroupedMatch.get();
@@ -241,7 +241,7 @@ public class GroupController {
     // Search lists in groups
     for (Group group : appStateService.getGroups()) {
       Optional<GroceryList> groupedMatch = group.getLists().stream()
-          .filter(list -> generateListId(list.getName()).equals(id))
+          .filter(list -> ListDto.generateId(list.getName()).equals(id))
           .findFirst();
       if (groupedMatch.isPresent()) {
         return groupedMatch.get();
@@ -249,18 +249,6 @@ public class GroupController {
     }
 
     throw new ResourceNotFoundException("List not found: " + id);
-  }
-
-  /**
-   * Generates a URL-friendly ID from a list name.
-   *
-   * <p>Converts to lowercase and replaces whitespace with hyphens. 
-   *
-   * @param name the list name
-   * @return the URL-friendly ID
-   */
-  private String generateListId(String name) {
-    return name.toLowerCase(Locale.ROOT).replaceAll("\\s+", "-");
   }
 
   /** Request body for creating a group. */
