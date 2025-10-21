@@ -6,6 +6,7 @@ import static com.github.tomakehurst.wiremock.client.WireMock.deleteRequestedFor
 import static com.github.tomakehurst.wiremock.client.WireMock.equalToJson;
 import static com.github.tomakehurst.wiremock.client.WireMock.get;
 import static com.github.tomakehurst.wiremock.client.WireMock.post;
+import static com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.put;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -15,6 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import com.github.tomakehurst.wiremock.WireMockServer;
 import com.github.tomakehurst.wiremock.core.WireMockConfiguration;
 import java.util.List;
+import no.ntnu.it1901.group12.restserver.dto.GroupDto;
 import no.ntnu.it1901.group12.restserver.dto.ListDto;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -173,5 +175,181 @@ class RestApiClientTest {
         () -> client.deleteList("nonexistent"));
 
     assertEquals(404, exception.getStatusCode());
+  }
+
+  // Group operations tests
+
+  @Test
+  void testGetAllGroups_ReturnsGroupsSuccessfully() throws Exception {
+    wireMockServer.stubFor(get(urlEqualTo("/api/groups"))
+        .willReturn(aResponse()
+            .withStatus(200)
+            .withHeader("Content-Type", "application/json")
+            .withBody("[{\"id\":\"weekly\",\"name\":\"Weekly\","
+                + "\"lists\":[]}]")));
+
+    List<GroupDto> groups = client.getAllGroups();
+
+    assertNotNull(groups);
+    assertEquals(1, groups.size());
+    assertEquals("Weekly", groups.get(0).getName());
+    assertEquals("weekly", groups.get(0).getId());
+  }
+
+  @Test
+  void testGetGroupById_ReturnsGroupSuccessfully() throws Exception {
+    wireMockServer.stubFor(get(urlEqualTo("/api/groups/weekly"))
+        .willReturn(aResponse()
+            .withStatus(200)
+            .withHeader("Content-Type", "application/json")
+            .withBody("{\"id\":\"weekly\",\"name\":\"Weekly\","
+                + "\"lists\":[]}")));
+
+    GroupDto group = client.getGroupById("weekly");
+
+    assertNotNull(group);
+    assertEquals("Weekly", group.getName());
+    assertEquals("weekly", group.getId());
+  }
+
+  @Test
+  void testGetGroupById_ThrowsHttpException_WhenNotFound() {
+    wireMockServer.stubFor(get(urlEqualTo("/api/groups/nonexistent"))
+        .willReturn(aResponse()
+            .withStatus(404)
+            .withHeader("Content-Type", "application/json")
+            .withBody("{\"error\":\"Group not found: nonexistent\"}")));
+
+    HttpException exception = assertThrows(HttpException.class,
+        () -> client.getGroupById("nonexistent"));
+
+    assertEquals(404, exception.getStatusCode());
+  }
+
+  @Test
+  void testCreateGroup_ReturnsCreatedGroup() throws Exception {
+    wireMockServer.stubFor(post(urlEqualTo("/api/groups"))
+        .withRequestBody(equalToJson("{\"name\":\"New Group\"}"))
+        .willReturn(aResponse()
+            .withStatus(201)
+            .withHeader("Content-Type", "application/json")
+            .withBody("{\"id\":\"new-group\",\"name\":\"New Group\","
+                + "\"lists\":[]}")));
+
+    GroupDto group = client.createGroup("New Group");
+
+    assertNotNull(group);
+    assertEquals("New Group", group.getName());
+    assertEquals("new-group", group.getId());
+  }
+
+  @Test
+  void testCreateGroup_ThrowsHttpException_WhenNameInvalid() {
+    wireMockServer.stubFor(post(urlEqualTo("/api/groups"))
+        .willReturn(aResponse()
+            .withStatus(400)
+            .withHeader("Content-Type", "application/json")
+            .withBody("{\"error\":\"Group name cannot be empty\"}")));
+
+    HttpException exception = assertThrows(HttpException.class,
+        () -> client.createGroup(""));
+
+    assertEquals(400, exception.getStatusCode());
+  }
+
+  @Test
+  void testRenameGroup_ReturnsUpdatedGroup() throws Exception {
+    wireMockServer.stubFor(put(urlEqualTo("/api/groups/weekly"))
+        .withRequestBody(equalToJson("{\"name\":\"Updated Name\"}"))
+        .willReturn(aResponse()
+            .withStatus(200)
+            .withHeader("Content-Type", "application/json")
+            .withBody("{\"id\":\"updated-name\",\"name\":\"Updated Name\","
+                + "\"lists\":[]}")));
+
+    GroupDto group = client.renameGroup("weekly", "Updated Name");
+
+    assertNotNull(group);
+    assertEquals("Updated Name", group.getName());
+  }
+
+  @Test
+  void testRenameGroup_ThrowsHttpException_WhenNotFound() {
+    wireMockServer.stubFor(put(urlEqualTo("/api/groups/nonexistent"))
+        .willReturn(aResponse()
+            .withStatus(404)
+            .withHeader("Content-Type", "application/json")
+            .withBody("{\"error\":\"Group not found\"}")));
+
+    HttpException exception = assertThrows(HttpException.class,
+        () -> client.renameGroup("nonexistent", "New Name"));
+
+    assertEquals(404, exception.getStatusCode());
+  }
+
+  @Test
+  void testDeleteGroup_SucceedsWithNoContent() throws Exception {
+    wireMockServer.stubFor(delete(urlEqualTo("/api/groups/weekly"))
+        .willReturn(aResponse()
+            .withStatus(204)));
+
+    // Should not throw
+    client.deleteGroup("weekly");
+
+    // Verify request was made
+    wireMockServer.verify(deleteRequestedFor(urlEqualTo("/api/groups/weekly")));
+  }
+
+  @Test
+  void testDeleteGroup_ThrowsHttpException_WhenNotFound() {
+    wireMockServer.stubFor(delete(urlEqualTo("/api/groups/nonexistent"))
+        .willReturn(aResponse()
+            .withStatus(404)
+            .withHeader("Content-Type", "application/json")
+            .withBody("{\"error\":\"Group not found\"}")));
+
+    HttpException exception = assertThrows(HttpException.class,
+        () -> client.deleteGroup("nonexistent"));
+
+    assertEquals(404, exception.getStatusCode());
+  }
+
+  @Test
+  void testUngroupLists_SucceedsWithNoContent() throws Exception {
+    wireMockServer.stubFor(post(urlEqualTo("/api/groups/weekly/ungroup"))
+        .willReturn(aResponse()
+            .withStatus(204)));
+
+    // Should not throw
+    client.ungroupLists("weekly");
+
+    // Verify request was made
+    wireMockServer.verify(postRequestedFor(urlEqualTo("/api/groups/weekly/ungroup")));
+  }
+
+  @Test
+  void testAddListToGroup_SucceedsWithNoContent() throws Exception {
+    wireMockServer.stubFor(post(urlEqualTo("/api/groups/weekly/lists/groceries"))
+        .willReturn(aResponse()
+            .withStatus(204)));
+
+    // Should not throw
+    client.addListToGroup("weekly", "groceries");
+
+    // Verify request was made
+    wireMockServer.verify(postRequestedFor(urlEqualTo("/api/groups/weekly/lists/groceries")));
+  }
+
+  @Test
+  void testRemoveListFromGroup_SucceedsWithNoContent() throws Exception {
+    wireMockServer.stubFor(delete(urlEqualTo("/api/groups/weekly/lists/groceries"))
+        .willReturn(aResponse()
+            .withStatus(204)));
+
+    // Should not throw
+    client.removeListFromGroup("weekly", "groceries");
+
+    // Verify request was made
+    wireMockServer.verify(deleteRequestedFor(urlEqualTo("/api/groups/weekly/lists/groceries")));
   }
 }

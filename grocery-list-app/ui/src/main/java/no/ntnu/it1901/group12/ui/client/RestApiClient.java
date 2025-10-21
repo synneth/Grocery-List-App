@@ -2,12 +2,14 @@ package no.ntnu.it1901.group12.ui.client;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.util.List;
+import no.ntnu.it1901.group12.restserver.dto.GroupDto;
 import no.ntnu.it1901.group12.restserver.dto.ListDto;
 
 /**
@@ -55,6 +57,9 @@ public class RestApiClient {
    * @throws InterruptedException if request is interrupted
    * @throws HttpException if server returns error status
    */
+  @SuppressFBWarnings(
+      value = "SIC_INNER_SHOULD_BE_STATIC_ANON",
+      justification = "Anonymous TypeReference required by Jackson for generic type deserialization")
   public List<ListDto> getAllLists() throws IOException, InterruptedException, HttpException {
     HttpRequest request = HttpRequest.newBuilder()
         .uri(URI.create(baseUrl + "/lists"))
@@ -149,6 +154,189 @@ public class RestApiClient {
     }
   }
 
+  // Group operations
+
+  /**
+   * Gets all groups.
+   *
+   * @return list of all GroupDto objects
+   * @throws IOException if network error occurs
+   * @throws InterruptedException if request is interrupted
+   * @throws HttpException if server returns error status
+   */
+  @SuppressFBWarnings(
+      value = "SIC_INNER_SHOULD_BE_STATIC_ANON",
+      justification = "Anonymous TypeReference required by Jackson for generic type deserialization")
+  public List<GroupDto> getAllGroups() throws IOException, InterruptedException, HttpException {
+    HttpRequest request = HttpRequest.newBuilder()
+        .uri(URI.create(baseUrl + "/groups"))
+        .GET()
+        .build();
+
+    return sendRequest(request, new TypeReference<List<GroupDto>>() {});
+  }
+
+  /**
+   * Gets a specific group by ID.
+   *
+   * @param groupId the URL-friendly group ID
+   * @return the GroupDto
+   * @throws IOException if network error occurs
+   * @throws InterruptedException if request is interrupted
+   * @throws HttpException if group not found (404) or other error
+   */
+  public GroupDto getGroupById(String groupId)
+      throws IOException, InterruptedException, HttpException {
+    HttpRequest request = HttpRequest.newBuilder()
+        .uri(URI.create(baseUrl + "/groups/" + groupId))
+        .GET()
+        .build();
+
+    return sendRequest(request, GroupDto.class);
+  }
+
+  /**
+   * Creates a new group.
+   *
+   * @param name the group name (1-40 characters, unique)
+   * @return the created GroupDto
+   * @throws IOException if network error occurs
+   * @throws InterruptedException if request is interrupted
+   * @throws HttpException if name is invalid or duplicate (400)
+   */
+  public GroupDto createGroup(String name)
+      throws IOException, InterruptedException, HttpException {
+    String requestBody = objectMapper.writeValueAsString(new CreateGroupRequest(name));
+
+    HttpRequest request = HttpRequest.newBuilder()
+        .uri(URI.create(baseUrl + "/groups"))
+        .header("Content-Type", "application/json")
+        .POST(HttpRequest.BodyPublishers.ofString(requestBody))
+        .build();
+
+    return sendRequest(request, GroupDto.class);
+  }
+
+  /**
+   * Renames an existing group.
+   *
+   * @param groupId the URL-friendly group ID
+   * @param newName the new group name
+   * @return the updated GroupDto
+   * @throws IOException if network error occurs
+   * @throws InterruptedException if request is interrupted
+   * @throws HttpException if group not found (404) or name invalid (400)
+   */
+  public GroupDto renameGroup(String groupId, String newName)
+      throws IOException, InterruptedException, HttpException {
+    String requestBody = objectMapper.writeValueAsString(new RenameGroupRequest(newName));
+
+    HttpRequest request = HttpRequest.newBuilder()
+        .uri(URI.create(baseUrl + "/groups/" + groupId))
+        .header("Content-Type", "application/json")
+        .PUT(HttpRequest.BodyPublishers.ofString(requestBody))
+        .build();
+
+    return sendRequest(request, GroupDto.class);
+  }
+
+  /**
+   * Deletes a group (only if empty).
+   *
+   * @param groupId the URL-friendly group ID
+   * @throws IOException if network error occurs
+   * @throws InterruptedException if request is interrupted
+   * @throws HttpException if group not found (404) or group not empty (400)
+   */
+  public void deleteGroup(String groupId) throws IOException, InterruptedException, HttpException {
+    HttpRequest request = HttpRequest.newBuilder()
+        .uri(URI.create(baseUrl + "/groups/" + groupId))
+        .DELETE()
+        .build();
+
+    HttpResponse<String> response = httpClient.send(request,
+        HttpResponse.BodyHandlers.ofString());
+
+    if (response.statusCode() != 204) {
+      throw new HttpException(response.statusCode(),
+          "Failed to delete group: " + response.body());
+    }
+  }
+
+  /**
+   * Ungroups all lists in a group (converts them to ungrouped lists).
+   *
+   * @param groupId the URL-friendly group ID
+   * @throws IOException if network error occurs
+   * @throws InterruptedException if request is interrupted
+   * @throws HttpException if group not found (404)
+   */
+  public void ungroupLists(String groupId)
+      throws IOException, InterruptedException, HttpException {
+    HttpRequest request = HttpRequest.newBuilder()
+        .uri(URI.create(baseUrl + "/groups/" + groupId + "/ungroup"))
+        .POST(HttpRequest.BodyPublishers.noBody())
+        .build();
+
+    HttpResponse<String> response = httpClient.send(request,
+        HttpResponse.BodyHandlers.ofString());
+
+    if (response.statusCode() != 204) {
+      throw new HttpException(response.statusCode(),
+          "Failed to ungroup lists: " + response.body());
+    }
+  }
+
+  /**
+   * Adds a list to a group.
+   *
+   * @param groupId the URL-friendly group ID
+   * @param listId the URL-friendly list ID
+   * @throws IOException if network error occurs
+   * @throws InterruptedException if request is interrupted
+   * @throws HttpException if group or list not found (404)
+   */
+  public void addListToGroup(String groupId, String listId)
+      throws IOException, InterruptedException, HttpException {
+    HttpRequest request = HttpRequest.newBuilder()
+        .uri(URI.create(baseUrl + "/groups/" + groupId + "/lists/" + listId))
+        .POST(HttpRequest.BodyPublishers.noBody())
+        .build();
+
+    HttpResponse<String> response = httpClient.send(request,
+        HttpResponse.BodyHandlers.ofString());
+
+    if (response.statusCode() != 204) {
+      throw new HttpException(response.statusCode(),
+          "Failed to add list to group: " + response.body());
+    }
+  }
+
+  /**
+   * Removes a list from a group (converts it to ungrouped list).
+   *
+   * @param groupId the URL-friendly group ID
+   * @param listId the URL-friendly list ID
+   * @throws IOException if network error occurs
+   * @throws InterruptedException if request is interrupted
+   * @throws HttpException if group or list not found (404)
+   */
+  public void removeListFromGroup(String groupId, String listId)
+      throws IOException, InterruptedException, HttpException {
+    HttpRequest request = HttpRequest.newBuilder()
+        .uri(URI.create(baseUrl + "/groups/" + groupId + "/lists/" + listId))
+        .DELETE()
+        .build();
+
+    HttpResponse<String> response = httpClient.send(request,
+        HttpResponse.BodyHandlers.ofString());
+
+    if (response.statusCode() != 204) {
+      throw new HttpException(response.statusCode(),
+          "Failed to remove list from group: " + response.body());
+    }
+  }
+
   // Helper methods
 
   /**
@@ -201,6 +389,9 @@ public class RestApiClient {
 
   // Request classes
 
+  @SuppressFBWarnings(
+      value = "URF_UNREAD_PUBLIC_OR_PROTECTED_FIELD",
+      justification = "Field is read by Jackson via reflection during JSON serialization")
   private static class CreateListRequest {
     public String name;
 
@@ -209,10 +400,35 @@ public class RestApiClient {
     }
   }
 
+  @SuppressFBWarnings(
+      value = "URF_UNREAD_PUBLIC_OR_PROTECTED_FIELD",
+      justification = "Field is read by Jackson via reflection during JSON serialization")
   private static class RenameListRequest {
     public String name;
 
     public RenameListRequest(String name) {
+      this.name = name;
+    }
+  }
+
+  @SuppressFBWarnings(
+      value = "URF_UNREAD_PUBLIC_OR_PROTECTED_FIELD",
+      justification = "Field is read by Jackson via reflection during JSON serialization")
+  private static class CreateGroupRequest {
+    public String name;
+
+    public CreateGroupRequest(String name) {
+      this.name = name;
+    }
+  }
+
+  @SuppressFBWarnings(
+      value = "URF_UNREAD_PUBLIC_OR_PROTECTED_FIELD",
+      justification = "Field is read by Jackson via reflection during JSON serialization")
+  private static class RenameGroupRequest {
+    public String name;
+
+    public RenameGroupRequest(String name) {
       this.name = name;
     }
   }
