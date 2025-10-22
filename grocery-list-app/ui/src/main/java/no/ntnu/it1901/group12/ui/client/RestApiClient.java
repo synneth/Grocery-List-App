@@ -60,8 +60,10 @@ public class RestApiClient {
    */
   @SuppressFBWarnings(
       value = "SIC_INNER_SHOULD_BE_STATIC_ANON",
-      justification = "Anonymous TypeReference required by Jackson for generic type deserialization")
-  public List<ListDto> getAllLists() throws IOException, InterruptedException, HttpException {
+      justification = "Anonymous TypeReference required by Jackson for generic type "
+          + "deserialization")
+  public List<ListDto> getAllLists() throws IOException, InterruptedException,
+      HttpException {
     HttpRequest request = HttpRequest.newBuilder()
         .uri(URI.create(baseUrl + "/lists"))
         .GET()
@@ -79,7 +81,8 @@ public class RestApiClient {
    * @throws InterruptedException if request is interrupted
    * @throws HttpException if list not found (404) or other error
    */
-  public ListDto getListById(String listId) throws IOException, InterruptedException, HttpException {
+  public ListDto getListById(String listId) throws IOException, InterruptedException,
+      HttpException {
     HttpRequest request = HttpRequest.newBuilder()
         .uri(URI.create(baseUrl + "/lists/" + listId))
         .GET()
@@ -167,8 +170,10 @@ public class RestApiClient {
    */
   @SuppressFBWarnings(
       value = "SIC_INNER_SHOULD_BE_STATIC_ANON",
-      justification = "Anonymous TypeReference required by Jackson for generic type deserialization")
-  public List<GroupDto> getAllGroups() throws IOException, InterruptedException, HttpException {
+      justification = "Anonymous TypeReference required by Jackson for generic type "
+          + "deserialization")
+  public List<GroupDto> getAllGroups() throws IOException, InterruptedException,
+      HttpException {
     HttpRequest request = HttpRequest.newBuilder()
         .uri(URI.create(baseUrl + "/groups"))
         .GET()
@@ -351,7 +356,8 @@ public class RestApiClient {
    */
   @SuppressFBWarnings(
       value = "SIC_INNER_SHOULD_BE_STATIC_ANON",
-      justification = "Anonymous TypeReference required by Jackson for generic type deserialization")
+      justification = "Anonymous TypeReference required by Jackson for generic type "
+          + "deserialization")
   public List<ItemDto> getItems(String listId)
       throws IOException, InterruptedException, HttpException {
     HttpRequest request = HttpRequest.newBuilder()

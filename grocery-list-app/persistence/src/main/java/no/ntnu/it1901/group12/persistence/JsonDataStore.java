@@ -39,10 +39,8 @@ public class JsonDataStore implements DataStore {
 
     // Create parent directory if it doesn't exist
     File parentDir = dataFile.getParentFile();
-    if (parentDir != null && !parentDir.exists()) {
-      if (!parentDir.mkdirs()) {
-        throw new IOException("Failed to create directory: " + parentDir.getAbsolutePath());
-      }
+    if (parentDir != null && !parentDir.exists() && !parentDir.mkdirs()) {
+      throw new IOException("Failed to create directory: " + parentDir.getAbsolutePath());
     }
 
     // Write AppState to JSON file with pretty-printing

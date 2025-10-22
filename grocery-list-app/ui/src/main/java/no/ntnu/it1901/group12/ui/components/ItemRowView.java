@@ -1,5 +1,6 @@
 package no.ntnu.it1901.group12.ui.components;
 
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.util.function.Consumer;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -42,6 +43,9 @@ public class ItemRowView extends HBox {
    * @param quantity the quantity (can be empty string if not specified)
    * @param checked whether the item is checked/purchased
    */
+  @SuppressFBWarnings(
+      value = "MC_OVERRIDABLE_METHOD_CALL_IN_CONSTRUCTOR",
+      justification = "Calling getChildren() in constructor is standard JavaFX pattern")
   public ItemRowView(String name, String quantity, boolean checked) {
     this.checked = checked;
 
@@ -63,11 +67,11 @@ public class ItemRowView extends HBox {
     // Item name in the middle
     nameLabel = new Label(name);
     nameLabel.setStyle("-fx-font-size: 14px;");
-    HBox.setHgrow(nameLabel, Priority.ALWAYS);
+    setHgrow(nameLabel, Priority.ALWAYS);
 
     // Spacer to push quantity to the right
     Region spacer = new Region();
-    HBox.setHgrow(spacer, Priority.ALWAYS);
+    setHgrow(spacer, Priority.ALWAYS);
 
     // Quantity on the right (only add if not empty)
     quantityLabel = new Label(quantity);
@@ -97,6 +101,10 @@ public class ItemRowView extends HBox {
    * @param viewModel the ViewModel wrapping the grocery item
    * @throws IllegalArgumentException if viewModel is null
    */
+  @SuppressFBWarnings(
+      value = {"EI_EXPOSE_REP2", "MC_OVERRIDABLE_METHOD_CALL_IN_CONSTRUCTOR"},
+      justification = "ViewModel is intentionally stored for MVVM pattern. Calling getChildren() in "
+          + "constructor is standard JavaFX pattern.")
   public ItemRowView(GroceryItemViewModel viewModel) {
     if (viewModel == null) {
       throw new IllegalArgumentException("ViewModel cannot be null");
@@ -121,11 +129,11 @@ public class ItemRowView extends HBox {
     // Item name in the middle
     nameLabel = new Label(viewModel.getName());
     nameLabel.setStyle("-fx-font-size: 14px;");
-    HBox.setHgrow(nameLabel, Priority.ALWAYS);
+    setHgrow(nameLabel, Priority.ALWAYS);
 
     // Spacer to push quantity to the right
     Region spacer = new Region();
-    HBox.setHgrow(spacer, Priority.ALWAYS);
+    setHgrow(spacer, Priority.ALWAYS);
 
     // Quantity on the right (only add if not empty)
     quantityLabel = new Label(viewModel.getQuantity());
@@ -179,6 +187,9 @@ public class ItemRowView extends HBox {
    *
    * @return the checkbox icon Label
    */
+  @SuppressFBWarnings(
+      value = "EI_EXPOSE_REP",
+      justification = "Icon label is intentionally exposed for parent component to attach handlers")
   public Label getCheckboxIcon() {
     return checkboxIcon;
   }

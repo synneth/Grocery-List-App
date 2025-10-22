@@ -14,7 +14,7 @@ import no.ntnu.it1901.group12.restserver.service.AppStateService;
  * <p>This class serves as the entry point for the JavaFX UI. It loads the main view from FXML
  * and sets up the primary stage (application window).
  */
-public class App extends Application {
+public final class App extends Application {
 
   private static final String MAIN_VIEW_FXML = "/fxml/MainView.fxml";
   private static final String APP_TITLE = "Grocery List";

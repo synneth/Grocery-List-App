@@ -1,14 +1,12 @@
 package no.ntnu.it1901.group12.ui.components;
 
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import javafx.beans.value.ChangeListener;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
-import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Label;
-import javafx.scene.control.Menu;
-import javafx.scene.control.MenuItem;
 import javafx.scene.control.TextField;
 import javafx.scene.input.KeyCode;
 import javafx.scene.layout.HBox;
@@ -28,9 +26,11 @@ import no.ntnu.it1901.group12.ui.FontAwesomeIcons;
  */
 public class ListItemView extends HBox {
   private static final String NORMAL_STYLE =
-      "-fx-background-color: white; -fx-border-color: #e0e0e0; -fx-border-width: 0 0 1 0; -fx-cursor: hand;";
+      "-fx-background-color: white; -fx-border-color: #e0e0e0; "
+      + "-fx-border-width: 0 0 1 0; -fx-cursor: hand;";
   private static final String SELECTED_STYLE =
-      "-fx-background-color: #d0e8ff; -fx-border-color: #e0e0e0; -fx-border-width: 0 0 1 0; -fx-cursor: hand;";
+      "-fx-background-color: #d0e8ff; -fx-border-color: #e0e0e0; "
+      + "-fx-border-width: 0 0 1 0; -fx-cursor: hand;";
 
   private boolean selected = false;
   private Label nameLabel;
@@ -39,7 +39,6 @@ public class ListItemView extends HBox {
   private String currentName;
   private BiConsumer<String, String> renameCallback; // (oldName, newName) -> void
   private boolean isEditing = false;
-  private Consumer<ListItemView> contextMenuCallback; // callback to build context menu
 
   // Focus listener for auto-save when clicking elsewhere
   private final ChangeListener<Boolean> focusListener = (obs, wasFocused, isNowFocused) -> {
@@ -55,6 +54,9 @@ public class ListItemView extends HBox {
    * @param listName the name of the grocery list
    * @param itemCount the total number of items in the list
    */
+  @SuppressFBWarnings(
+      value = "MC_OVERRIDABLE_METHOD_CALL_IN_CONSTRUCTOR",
+      justification = "Calling getChildren() in constructor is standard JavaFX pattern")
   public ListItemView(String listName, int itemCount) {
     this.currentName = listName;
 
@@ -83,7 +85,7 @@ public class ListItemView extends HBox {
     nameField.setStyle("-fx-font-size: 14px;");
     nameField.setVisible(false);
     nameField.setManaged(false);
-    HBox.setHgrow(nameField, Priority.ALWAYS);
+    setHgrow(nameField, Priority.ALWAYS);
 
     // Set up text field event handlers
     nameField.setOnKeyPressed(e -> {
@@ -96,7 +98,7 @@ public class ListItemView extends HBox {
 
     // Spacer to push count to the right
     Region spacer = new Region();
-    HBox.setHgrow(spacer, Priority.ALWAYS);
+    setHgrow(spacer, Priority.ALWAYS);
 
     // Item count
     countLabel = new Label(String.valueOf(itemCount));
@@ -149,7 +151,6 @@ public class ListItemView extends HBox {
    * @param callback function that receives this ListItemView to build the context menu
    */
   public void setContextMenuHandler(Consumer<ListItemView> callback) {
-    this.contextMenuCallback = callback;
     // Set up right-click handler
     this.setOnContextMenuRequested(event -> {
       if (callback != null) {
@@ -201,8 +202,6 @@ public class ListItemView extends HBox {
     // Remove focus listener to prevent double-firing
     nameField.focusedProperty().removeListener(focusListener);
 
-    String newName = nameField.getText().trim();
-
     // Switch back to label
     nameField.setVisible(false);
     nameField.setManaged(false);
@@ -210,6 +209,7 @@ public class ListItemView extends HBox {
     nameLabel.setManaged(true);
 
     // If committing and name changed, invoke callback
+    final String newName = nameField.getText().trim();
     if (commit && !newName.equals(currentName) && renameCallback != null) {
       String oldName = currentName;
       renameCallback.accept(oldName, newName);

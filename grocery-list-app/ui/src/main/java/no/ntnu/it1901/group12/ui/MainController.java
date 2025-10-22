@@ -1,5 +1,6 @@
 package no.ntnu.it1901.group12.ui;
 
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -93,6 +94,9 @@ public class MainController {
    *
    * @param appStateService the application state service
    */
+  @SuppressFBWarnings(
+      value = "EI_EXPOSE_REP2",
+      justification = "Service is intentionally stored for dependency injection pattern")
   public void setAppStateService(AppStateService appStateService) {
     this.appStateService = appStateService;
     setupSidebarButtons();
@@ -430,7 +434,7 @@ public class MainController {
     // Set up click handler for list selection (left-click only)
     listView.setOnMouseClicked(event -> {
       if (event.getButton() == javafx.scene.input.MouseButton.PRIMARY) {
-        handleListSelection(listView, list);
+        handleListSelection(list);
       }
     });
 
@@ -446,7 +450,7 @@ public class MainController {
   /**
    * Handles list selection when a list is clicked.
    */
-  private void handleListSelection(ListItemView listView, GroceryList list) {
+  private void handleListSelection(GroceryList list) {
     // Close edit panel when switching to a different list
     if (editPanelOpen) {
       closeEditPanel();
@@ -632,16 +636,18 @@ public class MainController {
   /**
    * Handles rename request for a list.
    */
-  private void handleListRename(GroceryList list, ListItemView listView, String oldName, String newName) {
+  @SuppressWarnings("PMD.UnusedFormalParameter")
+  private void handleListRename(GroceryList list, ListItemView listView, String oldName,
+      String newName) {
     boolean success = appStateService.renameList(list, newName);
     if (success) {
       // Update UI to reflect new name
       listView.updateName(list.getName());
       // Refresh content area if this list is selected (to update header)
       // Skip refresh if edit panel is open to avoid destroying it
-      if (appStateService.getSelectedList().isPresent() &&
-          appStateService.getSelectedList().get().equals(list) &&
-          !editPanelOpen) {
+      if (appStateService.getSelectedList().isPresent()
+          && appStateService.getSelectedList().get().equals(list)
+          && !editPanelOpen) {
         refreshContentArea();
       }
     }
@@ -651,7 +657,9 @@ public class MainController {
   /**
    * Handles rename request for a group.
    */
-  private void handleGroupRename(Group group, GroupItemView groupView, String oldName, String newName) {
+  @SuppressWarnings("PMD.UnusedFormalParameter")
+  private void handleGroupRename(Group group, GroupItemView groupView, String oldName,
+      String newName) {
     boolean success = appStateService.renameGroup(group, newName);
     if (success) {
       // Update UI to reflect new name
@@ -663,7 +671,9 @@ public class MainController {
   /**
    * Handles rename request for a list from the header in the main content area.
    */
-  private void handleListHeaderRename(GroceryList list, ListHeaderView headerView, String oldName, String newName) {
+  @SuppressWarnings("PMD.UnusedFormalParameter")
+  private void handleListHeaderRename(GroceryList list, ListHeaderView headerView,
+      String oldName, String newName) {
     boolean success = appStateService.renameList(list, newName);
     if (success) {
       // Update header to reflect new name

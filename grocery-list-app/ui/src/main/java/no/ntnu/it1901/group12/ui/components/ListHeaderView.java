@@ -1,5 +1,6 @@
 package no.ntnu.it1901.group12.ui.components;
 
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.util.function.BiConsumer;
 import javafx.beans.value.ChangeListener;
 import javafx.geometry.Insets;
@@ -41,12 +42,16 @@ public class ListHeaderView extends HBox {
    *
    * @param listName the name of the grocery list to display
    */
+  @SuppressFBWarnings(
+      value = "MC_OVERRIDABLE_METHOD_CALL_IN_CONSTRUCTOR",
+      justification = "Calling getChildren() in constructor is standard JavaFX pattern")
   public ListHeaderView(String listName) {
     this.currentName = listName;
 
     // Name label (shown when not editing)
     nameLabel = new Label(listName);
-    nameLabel.setStyle("-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: #202020; -fx-cursor: hand;");
+    nameLabel.setStyle("-fx-font-size: 20px; -fx-font-weight: bold; "
+        + "-fx-text-fill: #202020; -fx-cursor: hand;");
     nameLabel.setOnMouseClicked(e -> {
       e.consume(); // Prevent event from bubbling to parent
       startEditing();
@@ -127,13 +132,13 @@ public class ListHeaderView extends HBox {
     // Remove focus listener to prevent double-firing
     nameField.focusedProperty().removeListener(focusListener);
 
-    String newName = nameField.getText().trim();
-
     // Switch back to label
     nameField.setVisible(false);
     nameField.setManaged(false);
     nameLabel.setVisible(true);
     nameLabel.setManaged(true);
+
+    final String newName = nameField.getText().trim();
 
     // If committing and name changed, invoke callback
     if (commit && !newName.equals(currentName) && renameCallback != null) {

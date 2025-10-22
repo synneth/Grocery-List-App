@@ -1,5 +1,6 @@
 package no.ntnu.it1901.group12.ui.components;
 
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import javafx.animation.Interpolator;
 import javafx.animation.TranslateTransition;
 import javafx.beans.value.ChangeListener;
@@ -53,6 +54,9 @@ public class EditPanelView extends VBox {
    * @param viewModel the ViewModel wrapping the item to edit
    * @throws IllegalArgumentException if viewModel is null
    */
+  @SuppressFBWarnings(
+      value = {"EI_EXPOSE_REP2", "MC_OVERRIDABLE_METHOD_CALL_IN_CONSTRUCTOR"},
+      justification = "ViewModel is intentionally stored for MVVM pattern.")
   public EditPanelView(GroceryItemViewModel viewModel) {
     if (viewModel == null) {
       throw new IllegalArgumentException("ViewModel cannot be null");
@@ -244,6 +248,9 @@ public class EditPanelView extends VBox {
    *
    * @return the chevron Label
    */
+  @SuppressFBWarnings(
+      value = "EI_EXPOSE_REP",
+      justification = "Icon labels are intentionally exposed for parent component to attach handlers")
   public Label getChevronIcon() {
     return chevronIcon;
   }
@@ -253,6 +260,9 @@ public class EditPanelView extends VBox {
    *
    * @return the trash Label
    */
+  @SuppressFBWarnings(
+      value = "EI_EXPOSE_REP",
+      justification = "Icon labels are intentionally exposed for parent component to attach handlers")
   public Label getTrashIcon() {
     return trashIcon;
   }
@@ -262,6 +272,9 @@ public class EditPanelView extends VBox {
    *
    * @return the GroceryItemViewModel
    */
+  @SuppressFBWarnings(
+      value = "EI_EXPOSE_REP",
+      justification = "ViewModel is intentionally exposed for MVVM pattern")
   public GroceryItemViewModel getViewModel() {
     return viewModel;
   }
@@ -286,12 +299,12 @@ public class EditPanelView extends VBox {
     });
   }
 
-  /**
-   * Hides the panel with a slide-out animation to the right.
-   *
-   * <p>The panel slides out over 200ms using an ease-in-out interpolator. After the animation
-   * completes, the panel's translateX will be 320 (off-screen).
-   */
+/**
+ * Hides the panel with a slide-out animation to the right.
+ *
+ * <p>The panel slides out over 200ms using an ease-in-out interpolator. After the animation
+ * completes, the panel's translateX will be 320 (off-screen).
+ */
   public void hide() {
     TranslateTransition transition = new TranslateTransition(Duration.millis(200), this);
     transition.setFromX(0);    // On-screen
@@ -310,6 +323,9 @@ public class EditPanelView extends VBox {
    * @param newViewModel the new ViewModel to bind to
    * @throws IllegalArgumentException if newViewModel is null
    */
+  @SuppressFBWarnings(
+      value = "EI_EXPOSE_REP2",
+      justification = "ViewModel is intentionally stored for MVVM pattern")
   public void setViewModel(GroceryItemViewModel newViewModel) {
     if (newViewModel == null) {
       throw new IllegalArgumentException("ViewModel cannot be null");

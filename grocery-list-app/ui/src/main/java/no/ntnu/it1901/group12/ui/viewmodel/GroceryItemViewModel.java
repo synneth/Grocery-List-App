@@ -1,5 +1,6 @@
 package no.ntnu.it1901.group12.ui.viewmodel;
 
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleStringProperty;
@@ -45,6 +46,10 @@ public class GroceryItemViewModel {
    * @param appStateService the service for triggering persistence saves
    * @throws IllegalArgumentException if item or appStateService is null
    */
+  @SuppressFBWarnings(
+      value = "EI_EXPOSE_REP2",
+      justification = "ViewModel intentionally holds references to mutable domain objects and "
+          + "services for MVVM pattern. This is the design - the ViewModel acts as a bridge.")
   public GroceryItemViewModel(GroceryItem item, AppStateService appStateService) {
     if (item == null) {
       throw new IllegalArgumentException("Item cannot be null");
@@ -111,6 +116,9 @@ public class GroceryItemViewModel {
    *
    * @return the name property
    */
+  @SuppressFBWarnings(
+      value = "EI_EXPOSE_REP",
+      justification = "JavaFX properties must be exposed for data binding in FXML and UI components")
   public StringProperty nameProperty() {
     return name;
   }
@@ -120,6 +128,9 @@ public class GroceryItemViewModel {
    *
    * @return the quantity property
    */
+  @SuppressFBWarnings(
+      value = "EI_EXPOSE_REP",
+      justification = "JavaFX properties must be exposed for data binding in FXML and UI components")
   public StringProperty quantityProperty() {
     return quantity;
   }
@@ -129,6 +140,9 @@ public class GroceryItemViewModel {
    *
    * @return the checked property
    */
+  @SuppressFBWarnings(
+      value = "EI_EXPOSE_REP",
+      justification = "JavaFX properties must be exposed for data binding in FXML and UI components")
   public BooleanProperty checkedProperty() {
     return checked;
   }
@@ -138,6 +152,9 @@ public class GroceryItemViewModel {
    *
    * @return the GroceryItem
    */
+  @SuppressFBWarnings(
+      value = "EI_EXPOSE_REP",
+      justification = "ViewModel intentionally exposes domain model for MVVM pattern")
   public GroceryItem getItem() {
     return item;
   }
