@@ -2,7 +2,6 @@ package no.ntnu.it1901.group12.restserver.controller;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import no.ntnu.it1901.group12.core.model.Group;
 import no.ntnu.it1901.group12.core.model.GroceryList;
 import no.ntnu.it1901.group12.restserver.dto.GroupDto;
@@ -44,18 +43,6 @@ public class ListController {
   }
 
   /**
-   * Generates a URL-friendly ID from a name.
-   *
-   * <p>Converts to lowercase and replaces whitespace with hyphens.
-   *
-   * @param name the name to convert
-   * @return the URL-friendly ID
-   */
-  private String generateId(String name) {
-    return name.toLowerCase(Locale.ROOT).replaceAll("\\s+", "-");
-  }
-
-  /**
    * Finds a grocery list by its ID.
    *
    * <p>Searches both ungrouped lists and lists within groups.
@@ -67,7 +54,7 @@ public class ListController {
   private GroceryList findListById(String id) {
     // Search ungrouped lists
     for (GroceryList list : appStateService.getUngroupedLists()) {
-      if (generateId(list.getName()).equals(id)) {
+      if (ListDto.generateId(list.getName()).equals(id)) {
         return list;
       }
     }
@@ -75,13 +62,30 @@ public class ListController {
     // Search lists in groups
     for (Group group : appStateService.getGroups()) {
       for (GroceryList list : group.getLists()) {
-        if (generateId(list.getName()).equals(id)) {
+        if (ListDto.generateId(list.getName()).equals(id)) {
           return list;
         }
       }
     }
 
     throw new ResourceNotFoundException("List not found: " + id);
+  }
+
+  /**
+   * Finds the group ID for a given list.
+   *
+   * <p>Returns the URL-friendly ID of the group containing the list, or null if ungrouped.
+   *
+   * @param list the grocery list to find the group for
+   * @return the group ID if the list is in a group, null otherwise
+   */
+  private String findGroupIdForList(GroceryList list) {
+    for (Group group : appStateService.getGroups()) {
+      if (group.getLists().contains(list)) {
+        return GroupDto.generateId(group.getName());
+      }
+    }
+    return null;
   }
 
   /**
@@ -106,14 +110,7 @@ public class ListController {
     // Convert to DTOs
     List<ListDto> dtos = new ArrayList<>();
     for (GroceryList list : allLists) {
-      // Find the group ID for this list (null if ungrouped)
-      String groupId = null;
-      for (Group group : groups) {
-        if (group.getLists().contains(list)) {
-          groupId = GroupDto.generateId(group.getName());
-          break;
-        }
-      }
+      String groupId = findGroupIdForList(list);
       dtos.add(ListDto.fromDomain(list, groupId));
     }
 
@@ -129,16 +126,7 @@ public class ListController {
   @GetMapping("/{id}")
   public ResponseEntity<ListDto> getListById(@PathVariable String id) {
     GroceryList list = findListById(id);
-
-    // Find group ID (null if ungrouped)
-    String groupId = null;
-    for (Group group : appStateService.getGroups()) {
-      if (group.getLists().contains(list)) {
-        groupId = GroupDto.generateId(group.getName());
-        break;
-      }
-    }
-
+    String groupId = findGroupIdForList(list);
     ListDto dto = ListDto.fromDomain(list, groupId);
     return ResponseEntity.ok(dto);
   }
@@ -191,15 +179,7 @@ public class ListController {
       throw new IllegalArgumentException("List name must be unique and valid");
     }
 
-    // Find group ID
-    String groupId = null;
-    for (Group group : appStateService.getGroups()) {
-      if (group.getLists().contains(list)) {
-        groupId = GroupDto.generateId(group.getName());
-        break;
-      }
-    }
-
+    String groupId = findGroupIdForList(list);
     ListDto dto = ListDto.fromDomain(list, groupId);
     return ResponseEntity.ok(dto);
   }
