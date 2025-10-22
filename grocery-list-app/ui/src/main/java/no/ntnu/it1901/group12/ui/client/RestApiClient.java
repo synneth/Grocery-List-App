@@ -10,6 +10,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.util.List;
 import no.ntnu.it1901.group12.restserver.dto.GroupDto;
+import no.ntnu.it1901.group12.restserver.dto.ItemDto;
 import no.ntnu.it1901.group12.restserver.dto.ListDto;
 
 /**
@@ -337,6 +338,126 @@ public class RestApiClient {
     }
   }
 
+  // Item operations
+
+  /**
+   * Gets all items in a list.
+   *
+   * @param listId the URL-friendly list ID
+   * @return list of ItemDto objects
+   * @throws IOException if network error occurs
+   * @throws InterruptedException if request is interrupted
+   * @throws HttpException if list not found (404) or other error
+   */
+  @SuppressFBWarnings(
+      value = "SIC_INNER_SHOULD_BE_STATIC_ANON",
+      justification = "Anonymous TypeReference required by Jackson for generic type deserialization")
+  public List<ItemDto> getItems(String listId)
+      throws IOException, InterruptedException, HttpException {
+    HttpRequest request = HttpRequest.newBuilder()
+        .uri(URI.create(baseUrl + "/lists/" + listId + "/items"))
+        .GET()
+        .build();
+
+    return sendRequest(request, new TypeReference<List<ItemDto>>() {});
+  }
+
+  /**
+   * Adds an item to a list.
+   *
+   * @param listId the URL-friendly list ID
+   * @param name the item name (1-80 characters)
+   * @param quantity optional quantity string
+   * @return the created ItemDto
+   * @throws IOException if network error occurs
+   * @throws InterruptedException if request is interrupted
+   * @throws HttpException if list not found (404) or item name invalid (400)
+   */
+  public ItemDto addItem(String listId, String name, String quantity)
+      throws IOException, InterruptedException, HttpException {
+    String requestBody = objectMapper.writeValueAsString(new AddItemRequest(name, quantity));
+
+    HttpRequest request = HttpRequest.newBuilder()
+        .uri(URI.create(baseUrl + "/lists/" + listId + "/items"))
+        .header("Content-Type", "application/json")
+        .POST(HttpRequest.BodyPublishers.ofString(requestBody))
+        .build();
+
+    return sendRequest(request, ItemDto.class);
+  }
+
+  /**
+   * Updates an existing item in a list.
+   *
+   * @param listId the URL-friendly list ID
+   * @param index the item index (0-based)
+   * @param name the new item name
+   * @param quantity the new quantity
+   * @param checked the checked state
+   * @return the updated ItemDto
+   * @throws IOException if network error occurs
+   * @throws InterruptedException if request is interrupted
+   * @throws HttpException if list or item not found (404) or name invalid (400)
+   */
+  public ItemDto updateItem(String listId, int index, String name, String quantity, boolean checked)
+      throws IOException, InterruptedException, HttpException {
+    String requestBody = objectMapper.writeValueAsString(
+        new UpdateItemRequest(name, quantity, checked));
+
+    HttpRequest request = HttpRequest.newBuilder()
+        .uri(URI.create(baseUrl + "/lists/" + listId + "/items/" + index))
+        .header("Content-Type", "application/json")
+        .PUT(HttpRequest.BodyPublishers.ofString(requestBody))
+        .build();
+
+    return sendRequest(request, ItemDto.class);
+  }
+
+  /**
+   * Deletes an item from a list.
+   *
+   * @param listId the URL-friendly list ID
+   * @param index the item index (0-based)
+   * @throws IOException if network error occurs
+   * @throws InterruptedException if request is interrupted
+   * @throws HttpException if list or item not found (404)
+   */
+  public void deleteItem(String listId, int index)
+      throws IOException, InterruptedException, HttpException {
+    HttpRequest request = HttpRequest.newBuilder()
+        .uri(URI.create(baseUrl + "/lists/" + listId + "/items/" + index))
+        .DELETE()
+        .build();
+
+    HttpResponse<String> response = httpClient.send(request,
+        HttpResponse.BodyHandlers.ofString());
+
+    if (response.statusCode() != 204) {
+      throw new HttpException(response.statusCode(),
+          "Failed to delete item: " + response.body());
+    }
+  }
+
+  /**
+   * Clears all checked items from a list.
+   *
+   * @param listId the URL-friendly list ID
+   * @return the number of items deleted
+   * @throws IOException if network error occurs
+   * @throws InterruptedException if request is interrupted
+   * @throws HttpException if list not found (404)
+   */
+  public int clearCheckedItems(String listId)
+      throws IOException, InterruptedException, HttpException {
+    HttpRequest request = HttpRequest.newBuilder()
+        .uri(URI.create(baseUrl + "/lists/" + listId + "/items/checked"))
+        .DELETE()
+        .build();
+
+    ClearCheckedResponse response = sendRequest(request, ClearCheckedResponse.class);
+    return response.deletedCount;
+  }
+
   // Helper methods
 
   /**
@@ -431,5 +552,40 @@ public class RestApiClient {
     public RenameGroupRequest(String name) {
       this.name = name;
     }
+  }
+
+  @SuppressFBWarnings(
+      value = "URF_UNREAD_PUBLIC_OR_PROTECTED_FIELD",
+      justification = "Fields are read by Jackson via reflection during JSON serialization")
+  private static class AddItemRequest {
+    public String name;
+    public String quantity;
+
+    public AddItemRequest(String name, String quantity) {
+      this.name = name;
+      this.quantity = quantity;
+    }
+  }
+
+  @SuppressFBWarnings(
+      value = "URF_UNREAD_PUBLIC_OR_PROTECTED_FIELD",
+      justification = "Fields are read by Jackson via reflection during JSON serialization")
+  private static class UpdateItemRequest {
+    public String name;
+    public String quantity;
+    public boolean checked;
+
+    public UpdateItemRequest(String name, String quantity, boolean checked) {
+      this.name = name;
+      this.quantity = quantity;
+      this.checked = checked;
+    }
+  }
+
+  @SuppressFBWarnings(
+      value = "URF_UNREAD_PUBLIC_OR_PROTECTED_FIELD",
+      justification = "Field is read by Jackson via reflection during JSON deserialization")
+  private static class ClearCheckedResponse {
+    public int deletedCount;
   }
 }
