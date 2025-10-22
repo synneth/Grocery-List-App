@@ -1,13 +1,13 @@
 package no.ntnu.it1901.group12.restserver.controller;
 
 import java.util.List;
-import java.util.Locale;
 import java.util.Optional;
 import java.util.stream.Collectors;
 import no.ntnu.it1901.group12.core.model.GroceryItem;
 import no.ntnu.it1901.group12.core.model.GroceryList;
 import no.ntnu.it1901.group12.core.model.Group;
 import no.ntnu.it1901.group12.restserver.dto.ItemDto;
+import no.ntnu.it1901.group12.restserver.dto.ListDto;
 import no.ntnu.it1901.group12.restserver.exception.ResourceNotFoundException;
 import no.ntnu.it1901.group12.restserver.service.AppStateService;
 import org.springframework.http.HttpStatus;
@@ -228,7 +228,7 @@ public class ItemController {
   private GroceryList findListById(String listId) {
     // Search ungrouped lists
     Optional<GroceryList> ungroupedMatch = appStateService.getUngroupedLists().stream()
-        .filter(list -> generateId(list.getName()).equals(listId))
+        .filter(list -> ListDto.generateId(list.getName()).equals(listId))
         .findFirst();
     if (ungroupedMatch.isPresent()) {
       return ungroupedMatch.get();
@@ -237,7 +237,7 @@ public class ItemController {
     // Search lists in groups
     for (Group group : appStateService.getGroups()) {
       Optional<GroceryList> groupedMatch = group.getLists().stream()
-          .filter(list -> generateId(list.getName()).equals(listId))
+          .filter(list -> ListDto.generateId(list.getName()).equals(listId))
           .findFirst();
       if (groupedMatch.isPresent()) {
         return groupedMatch.get();
@@ -245,18 +245,6 @@ public class ItemController {
     }
 
     throw new ResourceNotFoundException("List not found: " + listId);
-  }
-
-  /**
-   * Generates a URL-friendly ID from a name.
-   *
-   * <p>Converts to lowercase and replaces whitespace with hyphens.
-   *
-   * @param name the name to convert
-   * @return the URL-friendly ID
-   */
-  private String generateId(String name) {
-    return name.toLowerCase(Locale.ROOT).replaceAll("\\s+", "-");
   }
 
   /** Request body for adding an item. */
