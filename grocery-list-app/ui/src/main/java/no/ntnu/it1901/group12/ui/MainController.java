@@ -1,9 +1,8 @@
 package no.ntnu.it1901.group12.ui;
 
-import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import java.io.IOException;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import javafx.application.Platform;
@@ -19,7 +18,6 @@ import javafx.scene.control.Label;
 import javafx.scene.control.Menu;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.ScrollPane;
-import javafx.scene.input.KeyCode;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.StackPane;
@@ -27,13 +25,16 @@ import javafx.scene.layout.VBox;
 import no.ntnu.it1901.group12.core.model.GroceryItem;
 import no.ntnu.it1901.group12.core.model.GroceryList;
 import no.ntnu.it1901.group12.core.model.Group;
+import no.ntnu.it1901.group12.restserver.dto.GroupDto;
+import no.ntnu.it1901.group12.restserver.dto.ListDto;
+import no.ntnu.it1901.group12.ui.client.HttpException;
+import no.ntnu.it1901.group12.ui.client.RestApiClient;
 import no.ntnu.it1901.group12.ui.components.EditPanelView;
 import no.ntnu.it1901.group12.ui.components.EmptyStateView;
 import no.ntnu.it1901.group12.ui.components.GroupItemView;
 import no.ntnu.it1901.group12.ui.components.ItemRowView;
 import no.ntnu.it1901.group12.ui.components.ListHeaderView;
 import no.ntnu.it1901.group12.ui.components.ListItemView;
-import no.ntnu.it1901.group12.restserver.service.AppStateService;
 import no.ntnu.it1901.group12.ui.viewmodel.GroceryItemViewModel;
 
 /**
@@ -56,21 +57,25 @@ public class MainController {
   @FXML
   private ScrollPane sidebarScrollPane;
 
-  private AppStateService appStateService;
+  private RestApiClient apiClient;
+
+  // Track currently selected list ID for UI state
+  private String selectedListId;
 
   // Track UI components and their corresponding model objects
   private final Map<ListItemView, GroceryList> listViewMap = new HashMap<>();
   private final Map<GroupItemView, Group> groupViewMap = new HashMap<>();
-  private final Map<Group, Boolean> groupExpandedState = new HashMap<>();
-  private final Map<GroceryItem, GroceryItemViewModel> itemViewModelMap = new HashMap<>();
-  private final Map<GroceryItem, ItemRowView> itemRowViewMap = new HashMap<>();
+  private final Map<String, Boolean> groupExpandedState = new HashMap<>();
   private ContextMenu currentContextMenu; // Track currently open context menu
+
+  // Temporary cache of ViewModels for the currently displayed list
+  // This ensures ItemRowView and EditPanelView share the same ViewModel instance
+  private final Map<GroceryItem, GroceryItemViewModel> currentListViewModels = new HashMap<>();
 
   // Edit panel for grocery items
   private EditPanelView editPanel;
   private boolean editPanelOpen = false;
   private HBox mainLayout; // Wrapper for content and edit panel
-  private VBox itemsContainer; // Container for item rows (for dynamic updates)
 
   // Track checked item count for reactive button state
   private IntegerProperty checkedItemCount;
@@ -83,30 +88,18 @@ public class MainController {
    */
   @FXML
   public void initialize() {
-    // Initial setup happens in setAppStateService after service is injected
-  }
+    // Initialize REST API client
+    this.apiClient = new RestApiClient("http://localhost:8080/api");
 
-  /**
-   * Sets the application state service for this controller.
-   *
-   * <p>This method is called by the App class after the controller is created. The service
-   * provides access to application state and business logic.
-   *
-   * @param appStateService the application state service
-   */
-  @SuppressFBWarnings(
-      value = "EI_EXPOSE_REP2",
-      justification = "Service is intentionally stored for dependency injection pattern")
-  public void setAppStateService(AppStateService appStateService) {
-    this.appStateService = appStateService;
+    // Setup UI components
     setupSidebarButtons();
     setupEditPanel();
-    setupKeyboardHandlers();
 
     // Allow clicking empty space to end inline editing
     makeBackgroundFocusable(contentPane);
     makeBackgroundFocusable(sidebarPane);
 
+    // Load initial data from REST API
     loadSidebar();
     refreshContentArea();
   }
@@ -124,22 +117,6 @@ public class MainController {
   private void setupEditPanel() {
     // Edit panel will be created on-demand when first needed
     // This avoids creating ViewModels before items exist
-  }
-
-  /**
-   * Sets up keyboard event handlers for the main window.
-   */
-  private void setupKeyboardHandlers() {
-    contentPane.sceneProperty().addListener((obs, oldScene, newScene) -> {
-      if (newScene != null) {
-        newScene.setOnKeyPressed(event -> {
-          if (event.getCode() == KeyCode.ESCAPE && editPanelOpen) {
-            closeEditPanel();
-            event.consume();
-          }
-        });
-      }
-    });
   }
 
   // Creates and configures the sidebar action buttons.
@@ -237,78 +214,106 @@ public class MainController {
    * Handles "New List" button click - creates a new ungrouped list.
    */
   private void handleNewList() {
-    String name = generateUntitledListName();
-    GroceryList newList = appStateService.addList(name);
-    appStateService.selectList(newList);
-    loadSidebar();
-    refreshContentArea();
-    // Defer scrolling until after UI layout completes (double runLater for slower environments)
-    Platform.runLater(() -> Platform.runLater(() -> scrollToList(newList)));
+    try {
+      String name = generateUntitledListName();
+      ListDto newListDto = apiClient.createList(name);
+      selectedListId = newListDto.getId();
+      rebuildUI();
+      // Defer scrolling and rename trigger until after UI layout completes
+      Platform.runLater(() -> Platform.runLater(() -> scrollToSelectedList(true)));
+    } catch (IOException | InterruptedException e) {
+      handleNetworkError(e);
+    } catch (HttpException e) {
+      handleHttpError(e);
+    }
   }
 
   /**
    * Handles "New Group" button click - creates a new group.
    */
   private void handleNewGroup() {
-    String name = generateUntitledGroupName();
-    Group newGroup = appStateService.addGroup(name);
-    loadSidebar();
-    // Defer scrolling until after UI layout completes (double runLater for slower environments)
-    Platform.runLater(() -> Platform.runLater(() -> scrollToGroup(newGroup)));
+    try {
+      String name = generateUntitledGroupName();
+      GroupDto newGroupDto = apiClient.createGroup(name);
+      String newGroupName = newGroupDto.getName();
+      rebuildUI();
+      // Defer scrolling and rename trigger until after UI layout completes
+      Platform.runLater(() -> Platform.runLater(() -> scrollToGroup(newGroupName)));
+    } catch (IOException | InterruptedException e) {
+      handleNetworkError(e);
+    } catch (HttpException e) {
+      handleHttpError(e);
+    }
   }
 
   /**
    * Generates a unique "Untitled list X" name.
    */
   private String generateUntitledListName() {
-    Pattern pattern = Pattern.compile("^Untitled list (\\d+)$");
-    int maxNumber = 0;
+    try {
+      Pattern pattern = Pattern.compile("^Untitled list (\\d+)$");
+      int maxNumber = 0;
 
-    // Check ungrouped lists
-    for (GroceryList list : appStateService.getUngroupedLists()) {
-      Matcher matcher = pattern.matcher(list.getName());
-      if (matcher.matches()) {
-        maxNumber = Math.max(maxNumber, Integer.parseInt(matcher.group(1)));
-      }
-    }
+      // Fetch all lists from REST API
+      java.util.List<ListDto> allLists = apiClient.getAllLists();
 
-    // Check lists in groups
-    for (Group group : appStateService.getGroups()) {
-      for (GroceryList list : group.getLists()) {
-        Matcher matcher = pattern.matcher(list.getName());
+      for (ListDto listDto : allLists) {
+        Matcher matcher = pattern.matcher(listDto.getName());
         if (matcher.matches()) {
           maxNumber = Math.max(maxNumber, Integer.parseInt(matcher.group(1)));
         }
       }
-    }
 
-    return "Untitled list " + (maxNumber + 1);
+      return "Untitled list " + (maxNumber + 1);
+    } catch (IOException | InterruptedException | HttpException e) {
+      // If we can't fetch lists, just return default name
+      return "Untitled list 1";
+    }
   }
 
   /**
    * Generates a unique "Untitled group X" name.
    */
   private String generateUntitledGroupName() {
-    Pattern pattern = Pattern.compile("^Untitled group (\\d+)$");
-    int maxNumber = 0;
+    try {
+      Pattern pattern = Pattern.compile("^Untitled group (\\d+)$");
+      int maxNumber = 0;
 
-    for (Group group : appStateService.getGroups()) {
-      Matcher matcher = pattern.matcher(group.getName());
-      if (matcher.matches()) {
-        maxNumber = Math.max(maxNumber, Integer.parseInt(matcher.group(1)));
+      // Fetch all groups from REST API
+      java.util.List<GroupDto> allGroups = apiClient.getAllGroups();
+
+      for (GroupDto groupDto : allGroups) {
+        Matcher matcher = pattern.matcher(groupDto.getName());
+        if (matcher.matches()) {
+          maxNumber = Math.max(maxNumber, Integer.parseInt(matcher.group(1)));
+        }
       }
-    }
 
-    return "Untitled group " + (maxNumber + 1);
+      return "Untitled group " + (maxNumber + 1);
+    } catch (IOException | InterruptedException | HttpException e) {
+      // If we can't fetch groups, just return default name
+      return "Untitled group 1";
+    }
   }
 
   /**
-   * Scrolls sidebar to make the given list visible.
+   * Scrolls sidebar to make the currently selected list visible.
+   *
+   * @param triggerRename whether to trigger inline rename after scrolling
    */
-  private void scrollToList(GroceryList list) {
+  private void scrollToSelectedList(boolean triggerRename) {
+    if (selectedListId == null) {
+      return;
+    }
+
     for (Map.Entry<ListItemView, GroceryList> entry : listViewMap.entrySet()) {
-      if (entry.getValue().equals(list)) {
+      String listId = ListDto.generateId(entry.getValue().getName());
+      if (listId.equals(selectedListId)) {
         scrollToNode(entry.getKey());
+        // Trigger inline rename after scrolling if requested
+        if (triggerRename) {
+          Platform.runLater(() -> entry.getKey().triggerRename());
+        }
         return;
       }
     }
@@ -316,11 +321,15 @@ public class MainController {
 
   /**
    * Scrolls sidebar to make the given group visible.
+   *
+   * @param groupName the name of the group to scroll to
    */
-  private void scrollToGroup(Group group) {
+  private void scrollToGroup(String groupName) {
     for (Map.Entry<GroupItemView, Group> entry : groupViewMap.entrySet()) {
-      if (entry.getValue().equals(group)) {
+      if (entry.getValue().getName().equals(groupName)) {
         scrollToNode(entry.getKey());
+        // Trigger inline rename after scrolling
+        Platform.runLater(() -> entry.getKey().triggerRename());
         return;
       }
     }
@@ -371,24 +380,28 @@ public class MainController {
   }
 
   /**
-   * Loads the sidebar with all lists and groups from AppStateService.
+   * Loads the sidebar with all lists and groups from REST API.
    */
   private void loadSidebar() {
-    sidebarPane.getChildren().clear();
-    listViewMap.clear();
-    groupViewMap.clear();
+    try {
+      sidebarPane.getChildren().clear();
+      listViewMap.clear();
+      groupViewMap.clear();
 
-    // Add sidebar items in insertion order (lists and groups interleaved)
-    for (Object item : appStateService.getSidebarItems()) {
-      if (item instanceof GroceryList) {
-        // Ungrouped list
-        GroceryList list = (GroceryList) item;
-        ListItemView listView = createListItemView(list);
-        sidebarPane.getChildren().add(listView);
-        listViewMap.put(listView, list);
-      } else if (item instanceof Group) {
-        // Group
-        Group group = (Group) item;
+      // Fetch all lists and groups from REST API
+      java.util.List<ListDto> allListDtos = apiClient.getAllLists();
+      java.util.List<GroupDto> allGroupDtos = apiClient.getAllGroups();
+
+      // Convert DTOs to domain models (preserve insertion order from server)
+      Map<String, GroceryList> listsByName = new HashMap<>();
+      for (ListDto dto : allListDtos) {
+        GroceryList list = dto.toDomain();
+        listsByName.put(list.getName(), list);
+      }
+
+      // First, add all groups (iterate DTOs directly to preserve server order)
+      for (GroupDto groupDto : allGroupDtos) {
+        Group group = groupDto.toDomain();
         GroupItemView groupView = new GroupItemView(group.getName());
 
         // Add lists within this group
@@ -399,7 +412,7 @@ public class MainController {
         }
 
         // Restore expanded state (defaults to collapsed)
-        boolean expanded = groupExpandedState.getOrDefault(group, false);
+        boolean expanded = groupExpandedState.getOrDefault(group.getName(), false);
         groupView.setExpanded(expanded);
 
         // Set up expand/collapse handler
@@ -419,10 +432,24 @@ public class MainController {
         sidebarPane.getChildren().add(groupView);
         groupViewMap.put(groupView, group);
       }
-    }
 
-    // Update selection highlighting
-    updateSelectionHighlight();
+      // Then add ungrouped lists (lists not in any group)
+      for (ListDto dto : allListDtos) {
+        if (dto.getGroupId() == null) {
+          GroceryList list = listsByName.get(dto.getName());
+          ListItemView listView = createListItemView(list);
+          sidebarPane.getChildren().add(listView);
+          listViewMap.put(listView, list);
+        }
+      }
+
+      // Update selection highlighting
+      updateSelectionHighlight();
+    } catch (IOException | InterruptedException e) {
+      handleNetworkError(e);
+    } catch (HttpException e) {
+      handleHttpError(e);
+    }
   }
 
   /**
@@ -456,7 +483,7 @@ public class MainController {
       closeEditPanel();
     }
 
-    appStateService.selectList(list);
+    selectedListId = ListDto.generateId(list.getName());
     updateSelectionHighlight();
     refreshContentArea();
   }
@@ -467,19 +494,34 @@ public class MainController {
   private void handleGroupToggle(GroupItemView groupView, Group group) {
     boolean newState = !groupView.isExpanded();
     groupView.setExpanded(newState);
-    groupExpandedState.put(group, newState);
+    groupExpandedState.put(group.getName(), newState);
   }
 
   /**
    * Updates the selection highlight in the sidebar.
    */
   private void updateSelectionHighlight() {
-    GroceryList selectedList = appStateService.getSelectedList().orElse(null);
-
     for (Map.Entry<ListItemView, GroceryList> entry : listViewMap.entrySet()) {
-      boolean isSelected = entry.getValue().equals(selectedList);
+      String listId = ListDto.generateId(entry.getValue().getName());
+      boolean isSelected = listId.equals(selectedListId);
       entry.getKey().setSelected(isSelected);
     }
+  }
+
+  /**
+   * Rebuilds the entire UI by reloading sidebar and content area.
+   *
+   * <p>This is the standard method to call after any operation that modifies data.
+   * It ensures UI is fully synchronized with the server state.
+   */
+  private void rebuildUI() {
+    // Close edit panel if open (will be recreated if needed)
+    if (editPanelOpen) {
+      closeEditPanel();
+    }
+
+    loadSidebar();
+    refreshContentArea();
   }
 
   /**
@@ -487,9 +529,9 @@ public class MainController {
    */
   private void refreshContentArea() {
     contentPane.getChildren().clear();
-    itemRowViewMap.clear(); // Clear item row view tracking when rebuilding UI
+    currentListViewModels.clear(); // Clear ViewModel cache when switching lists
 
-    if (appStateService.getSelectedList().isEmpty()) {
+    if (selectedListId == null) {
       // No list selected - show empty state wrapped in HBox for consistency
       mainLayout = new HBox(0);
       EmptyStateView emptyState = new EmptyStateView();
@@ -497,9 +539,18 @@ public class MainController {
       mainLayout.getChildren().add(emptyState);
       contentPane.getChildren().add(mainLayout);
     } else {
-      // List selected - show its contents
-      GroceryList selectedList = appStateService.getSelectedList().get();
-      displayListContent(selectedList);
+      // List selected - fetch and show its contents
+      try {
+        ListDto listDto = apiClient.getListById(selectedListId);
+        GroceryList list = listDto.toDomain();
+        displayListContent(list);
+      } catch (IOException | InterruptedException e) {
+        handleNetworkError(e);
+        selectedListId = null; // Clear selection on error
+      } catch (HttpException e) {
+        handleHttpError(e);
+        selectedListId = null; // Clear selection on error
+      }
     }
   }
 
@@ -519,7 +570,7 @@ public class MainController {
     header.setOnRename((oldName, newName) -> handleListHeaderRename(list, header, oldName, newName));
 
     // Create scrollable area for items
-    this.itemsContainer = new VBox(5); // 5px spacing between items (store reference for dynamic updates)
+    VBox itemsContainer = new VBox(5); // 5px spacing between items
 
     // Initialize checked item count for reactive button state
     int initialCheckedCount = 0;
@@ -531,10 +582,10 @@ public class MainController {
     this.checkedItemCount = new SimpleIntegerProperty(initialCheckedCount);
 
     for (GroceryItem item : list.getItems()) {
-      // Get or create ViewModel for this item (shared with EditPanelView)
-      GroceryItemViewModel viewModel = itemViewModelMap.computeIfAbsent(
+      // Get or create ViewModel for this item (cached for this list)
+      GroceryItemViewModel viewModel = currentListViewModels.computeIfAbsent(
           item,
-          i -> new GroceryItemViewModel(i, appStateService)
+          i -> new GroceryItemViewModel(i, () -> saveItemToServer(i, list))
       );
 
       // Add listener to track checked state changes for button reactivity
@@ -567,7 +618,6 @@ public class MainController {
       itemView.setContextMenuHandler(view -> buildItemContextMenu(item, list, view));
 
       itemsContainer.getChildren().add(itemView);
-      itemRowViewMap.put(item, itemView); // Track for dynamic updates
     }
 
     ScrollPane scrollPane = new ScrollPane(itemsContainer);
@@ -639,19 +689,23 @@ public class MainController {
   @SuppressWarnings("PMD.UnusedFormalParameter")
   private void handleListRename(GroceryList list, ListItemView listView, String oldName,
       String newName) {
-    boolean success = appStateService.renameList(list, newName);
-    if (success) {
-      // Update UI to reflect new name
-      listView.updateName(list.getName());
-      // Refresh content area if this list is selected (to update header)
-      // Skip refresh if edit panel is open to avoid destroying it
-      if (appStateService.getSelectedList().isPresent()
-          && appStateService.getSelectedList().get().equals(list)
-          && !editPanelOpen) {
-        refreshContentArea();
+    try {
+      String listId = ListDto.generateId(oldName);
+      ListDto updatedDto = apiClient.renameList(listId, newName);
+
+      // Update selectedListId if this is the selected list (ID changes with name)
+      if (listId.equals(selectedListId)) {
+        selectedListId = updatedDto.getId();
       }
+
+      rebuildUI();
+    } catch (IOException | InterruptedException e) {
+      handleNetworkError(e);
+      listView.updateName(oldName); // Revert on error
+    } catch (HttpException e) {
+      handleHttpError(e);
+      listView.updateName(oldName); // Revert on error
     }
-    // If rename failed (validation error), listView will revert to old name automatically
   }
 
   /**
@@ -660,12 +714,24 @@ public class MainController {
   @SuppressWarnings("PMD.UnusedFormalParameter")
   private void handleGroupRename(Group group, GroupItemView groupView, String oldName,
       String newName) {
-    boolean success = appStateService.renameGroup(group, newName);
-    if (success) {
-      // Update UI to reflect new name
-      groupView.updateName(group.getName());
+    try {
+      String groupId = GroupDto.generateId(oldName);
+      apiClient.renameGroup(groupId, newName);
+
+      // Update groupExpandedState map key (old name → new name)
+      Boolean expandedState = groupExpandedState.remove(oldName);
+      if (expandedState != null) {
+        groupExpandedState.put(newName, expandedState);
+      }
+
+      rebuildUI();
+    } catch (IOException | InterruptedException e) {
+      handleNetworkError(e);
+      groupView.updateName(oldName); // Revert on error
+    } catch (HttpException e) {
+      handleHttpError(e);
+      groupView.updateName(oldName); // Revert on error
     }
-    // If rename failed (validation error), groupView will revert to old name automatically
   }
 
   /**
@@ -674,14 +740,21 @@ public class MainController {
   @SuppressWarnings("PMD.UnusedFormalParameter")
   private void handleListHeaderRename(GroceryList list, ListHeaderView headerView,
       String oldName, String newName) {
-    boolean success = appStateService.renameList(list, newName);
-    if (success) {
-      // Update header to reflect new name
-      headerView.updateName(list.getName());
-      // Refresh sidebar to show updated name there too
-      loadSidebar();
+    try {
+      String listId = ListDto.generateId(oldName);
+      ListDto updatedDto = apiClient.renameList(listId, newName);
+
+      // Update selectedListId (ID changes with name)
+      selectedListId = updatedDto.getId();
+
+      rebuildUI();
+    } catch (IOException | InterruptedException e) {
+      handleNetworkError(e);
+      headerView.updateName(oldName); // Revert on error
+    } catch (HttpException e) {
+      handleHttpError(e);
+      headerView.updateName(oldName); // Revert on error
     }
-    // If rename failed (validation error), headerView will revert to old name automatically
   }
 
   /**
@@ -689,24 +762,43 @@ public class MainController {
    *
    * @param list the list to add the item to
    */
+  @SuppressWarnings("PMD.EmptyCatchBlock")
   private void handleAddItem(GroceryList list) {
-    // Create new item with default name
-    GroceryItem newItem = new GroceryItem("New item");
+    try {
+      String listId = ListDto.generateId(list.getName());
+      apiClient.addItem(listId, "New item", "");
 
-    // Add to list via service
-    appStateService.addItemToList(list, newItem);
+      rebuildUI();
 
-    // Update sidebar item count
-    updateListItemCount(list);
+      // Open edit panel for the new item after UI rebuilds (new item is at the end)
+      // Find the item from the ViewModels that were just created
+      Platform.runLater(() -> {
+        if (!currentListViewModels.isEmpty()) {
+          // Find the last item (new items are added at the end)
+          GroceryItem lastItem = null;
+          for (GroceryItem item : currentListViewModels.keySet()) {
+            if (lastItem == null || item.getName().equals("New item")) {
+              lastItem = item;
+            }
+          }
 
-    if (editPanelOpen) {
-      // Panel is open - add item row dynamically and switch to new item
-      addItemRowView(newItem, list);
-      openEditPanelForItem(newItem, list);
-    } else {
-      // Panel is closed - refresh UI to show new item, then open panel
-      refreshContentArea();
-      openEditPanelForItem(newItem, list);
+          if (lastItem != null) {
+            try {
+              // Fetch the list to pass to openEditPanelForItem
+              ListDto listDto = apiClient.getListById(selectedListId);
+              GroceryList updatedList = listDto.toDomain();
+              openEditPanelForItem(lastItem, updatedList);
+            } catch (IOException | InterruptedException | HttpException e) {
+              // Silently fail - item was created successfully, just couldn't open panel
+              // Intentional: No action needed, panel opening is best-effort
+            }
+          }
+        }
+      });
+    } catch (IOException | InterruptedException e) {
+      handleNetworkError(e);
+    } catch (HttpException e) {
+      handleHttpError(e);
     }
   }
 
@@ -743,23 +835,16 @@ public class MainController {
     // Show dialog and wait for user response
     alert.showAndWait().ifPresent(response -> {
       if (response == removeButton) {
-        // User confirmed - remove checked items
-        java.util.List<GroceryItem> removedItems = appStateService.removeCheckedItemsFromList(list);
+        try {
+          // User confirmed - remove checked items via REST API
+          String listId = ListDto.generateId(list.getName());
+          apiClient.clearCheckedItems(listId);
 
-        // Update sidebar item count
-        updateListItemCount(list);
-
-        // Remove item rows from UI dynamically (preserves edit panel)
-        for (GroceryItem removedItem : removedItems) {
-          removeItemRowView(removedItem);
-        }
-
-        // Reset checked count to 0 (all checked items have been removed)
-        checkedItemCount.set(0);
-
-        // Close edit panel ONLY if the edited item was deleted
-        if (editPanelOpen && removedItems.contains(editPanel.getViewModel().getItem())) {
-          closeEditPanel();
+          rebuildUI();
+        } catch (IOException | InterruptedException e) {
+          handleNetworkError(e);
+        } catch (HttpException e) {
+          handleHttpError(e);
         }
       }
       // If user clicked Cancel, do nothing
@@ -787,14 +872,18 @@ public class MainController {
     // Show dialog and wait for user response
     alert.showAndWait().ifPresent(response -> {
       if (response == deleteButton) {
-        // User confirmed deletion
-        removeItemRowView(item);
-        appStateService.removeItemFromList(list, item);
-        updateListItemCount(list);
-
-        // Only close edit panel if we're deleting the item currently being edited
-        if (editPanelOpen && editPanel.getViewModel().getItem().equals(item)) {
-          closeEditPanel();
+        try {
+          // User confirmed deletion - find item index and delete via REST API
+          String listId = ListDto.generateId(list.getName());
+          int itemIndex = list.getItems().indexOf(item);
+          if (itemIndex >= 0) {
+            apiClient.deleteItem(listId, itemIndex);
+            rebuildUI();
+          }
+        } catch (IOException | InterruptedException e) {
+          handleNetworkError(e);
+        } catch (HttpException e) {
+          handleHttpError(e);
         }
       }
       // If user clicked Cancel, do nothing
@@ -808,10 +897,10 @@ public class MainController {
    * @param list the list containing the item
    */
   public void openEditPanelForItem(GroceryItem item, GroceryList list) {
-    // Get or create ViewModel for this item
-    GroceryItemViewModel viewModel = itemViewModelMap.computeIfAbsent(
+    // Get or create ViewModel for this item (use cached instance to share with ItemRowView)
+    GroceryItemViewModel viewModel = currentListViewModels.computeIfAbsent(
         item,
-        i -> new GroceryItemViewModel(i, appStateService)
+        i -> new GroceryItemViewModel(i, () -> saveItemToServer(i, list))
     );
 
     if (editPanelOpen) {
@@ -861,98 +950,13 @@ public class MainController {
     }
   }
 
-  /**
-   * Updates the item count for a specific list in the sidebar.
-   *
-   * @param list the list whose count should be updated
-   */
-  private void updateListItemCount(GroceryList list) {
-    for (Map.Entry<ListItemView, GroceryList> entry : listViewMap.entrySet()) {
-      if (entry.getValue().equals(list)) {
-        entry.getKey().updateCount(list.getItemCount());
-        return;
-      }
-    }
-  }
 
-  /**
-   * Adds a new item row to the UI without full refresh.
-   *
-   * <p>This method dynamically creates and adds an ItemRowView for the given item,
-   * enabling instant visual updates when items are added while the edit panel is open.
-   *
-   * @param item the item to add to the UI
-   * @param list the list containing the item
-   */
-  private void addItemRowView(GroceryItem item, GroceryList list) {
-    // Get or create ViewModel for this item (shared with EditPanelView)
-    GroceryItemViewModel viewModel = itemViewModelMap.computeIfAbsent(
-        item,
-        i -> new GroceryItemViewModel(i, appStateService)
-    );
 
-    // Add listener to track checked state changes for button reactivity
-    viewModel.checkedProperty().addListener((obs, wasChecked, isChecked) -> {
-      if (isChecked && !wasChecked) {
-        checkedItemCount.set(checkedItemCount.get() + 1);
-      } else if (!isChecked && wasChecked) {
-        checkedItemCount.set(checkedItemCount.get() - 1);
-      }
-    });
-
-    // Create ItemRowView with ViewModel (auto-binds for live updates)
-    ItemRowView itemView = new ItemRowView(viewModel);
-
-    // Wire click handler to open edit panel (left-click only, excluding checkbox clicks)
-    itemView.setOnMouseClicked(event -> {
-      // Only respond to left-clicks (not right-clicks for context menu)
-      if (event.getButton() != javafx.scene.input.MouseButton.PRIMARY) {
-        return;
-      }
-      // Don't open panel if click was on checkbox (checkbox handles its own click via ViewModel)
-      if (event.getTarget() == itemView.getCheckboxIcon()) {
-        return; // Checkbox click already handled by ViewModel
-      }
-      openEditPanelForItem(item, list);
-      event.consume();
-    });
-
-    // Wire context menu handler
-    itemView.setContextMenuHandler(view -> buildItemContextMenu(item, list, view));
-
-    // Add to container and track in map
-    itemsContainer.getChildren().add(itemView);
-    itemRowViewMap.put(item, itemView);
-  }
-
-  /**
-   * Removes an item row from the UI without full refresh.
-   *
-   * <p>This method dynamically removes the ItemRowView for the given item,
-   * enabling instant visual updates when items are deleted.
-   *
-   * @param item the item to remove from the UI
-   */
-  private void removeItemRowView(GroceryItem item) {
-    ItemRowView itemView = itemRowViewMap.get(item);
-    if (itemView != null) {
-      // Adjust checked count if removing a checked item
-      if (item.isChecked() && checkedItemCount != null) {
-        checkedItemCount.set(checkedItemCount.get() - 1);
-      }
-
-      // Remove from container
-      itemsContainer.getChildren().remove(itemView);
-
-      // Clean up maps
-      itemRowViewMap.remove(item);
-      itemViewModelMap.remove(item);
-    }
-  }
 
   /**
    * Builds and shows the context menu for a list item.
    */
+  @SuppressWarnings("PMD.EmptyCatchBlock")
   private void buildListContextMenu(GroceryList list, ListItemView listView) {
     // Close any existing context menu first
     if (currentContextMenu != null && currentContextMenu.isShowing()) {
@@ -976,30 +980,63 @@ public class MainController {
     moveMenu.setGraphic(moveIcon);
 
     // Build move submenu items
-    Optional<Group> currentParent = appStateService.findParentGroup(list);
+    // Fetch current group from server
+    Group currentParent = null;
+    try {
+      String listId = ListDto.generateId(list.getName());
+      ListDto listDto = apiClient.getListById(listId);
+      if (listDto.getGroupId() != null) {
+        GroupDto groupDto = apiClient.getGroupById(listDto.getGroupId());
+        currentParent = groupDto.toDomain();
+      }
+    } catch (IOException | InterruptedException | HttpException ex) {
+      // On error, assume ungrouped
+      // Intentional: Fallback to treating list as ungrouped if server query fails
+    }
 
     // Add "Ungrouped" option if list is currently in a group
-    if (currentParent.isPresent()) {
+    Group finalCurrentParent = currentParent;
+    if (currentParent != null) {
       MenuItem ungroupedItem = new MenuItem("Ungrouped");
       ungroupedItem.setOnAction(e -> {
-        appStateService.moveListToUngrouped(list);
-        loadSidebar();
-        // Defer scrolling until after UI layout completes
-        Platform.runLater(() -> Platform.runLater(() -> scrollToList(list)));
+        try {
+          String groupId = GroupDto.generateId(finalCurrentParent.getName());
+          String listId = ListDto.generateId(list.getName());
+          apiClient.removeListFromGroup(groupId, listId);
+          rebuildUI();
+          // Defer scrolling until after UI layout completes
+          Platform.runLater(() -> Platform.runLater(() -> scrollToSelectedList(false)));
+        } catch (IOException | InterruptedException ex) {
+          handleNetworkError(ex);
+        } catch (HttpException ex) {
+          handleHttpError(ex);
+        }
       });
       moveMenu.getItems().add(ungroupedItem);
     }
 
     // Add all groups except current parent
-    for (Group group : appStateService.getGroups()) {
-      if (currentParent.isEmpty() || !currentParent.get().equals(group)) {
+    for (Group group : getAllGroups()) {
+      if (currentParent == null || !currentParent.getName().equals(group.getName())) {
         MenuItem groupItem = new MenuItem(group.getName());
         groupItem.setOnAction(e -> {
-          appStateService.addListToGroup(list, group);
-          groupExpandedState.put(group, true); // Auto-expand target group
-          loadSidebar();
-          // Defer scrolling until after UI layout completes
-          Platform.runLater(() -> Platform.runLater(() -> scrollToList(list)));
+          try {
+            String groupId = GroupDto.generateId(group.getName());
+            String listId = ListDto.generateId(list.getName());
+            apiClient.addListToGroup(groupId, listId);
+
+            // Set group to expanded
+            groupExpandedState.put(group.getName(), true);
+
+            rebuildUI();
+
+            // Defer scrolling until after UI layout completes
+            Platform.runLater(() -> Platform.runLater(() -> scrollToSelectedList(false)));
+          } catch (IOException | InterruptedException ex) {
+            handleNetworkError(ex);
+          } catch (HttpException ex) {
+            handleHttpError(ex);
+          }
         });
         moveMenu.getItems().add(groupItem);
       }
@@ -1027,17 +1064,20 @@ public class MainController {
 
     ButtonType result = alert.showAndWait().orElse(ButtonType.CANCEL);
     if (result == ButtonType.OK) {
-      // Check if we're deleting the currently selected list
-      boolean isDeletingSelectedList = appStateService.getSelectedList()
-          .map(selected -> selected.equals(list))
-          .orElse(false);
+      try {
+        String listId = ListDto.generateId(list.getName());
 
-      appStateService.removeList(list);
-      loadSidebar();
+        // Clear selection if we're deleting the currently selected list
+        if (listId.equals(selectedListId)) {
+          selectedListId = null;
+        }
 
-      // Only refresh content area if we deleted the selected list
-      if (isDeletingSelectedList) {
-        refreshContentArea();
+        apiClient.deleteList(listId);
+        rebuildUI();
+      } catch (IOException | InterruptedException e) {
+        handleNetworkError(e);
+      } catch (HttpException e) {
+        handleHttpError(e);
       }
     }
   }
@@ -1119,35 +1159,35 @@ public class MainController {
       contextMenu.getItems().add(ungroupItem);
     }
 
-    contextMenu.show(groupView, javafx.geometry.Side.BOTTOM, 0, 0);
+    contextMenu.show(groupView.getHeaderRow(), javafx.geometry.Side.BOTTOM, 0, 0);
   }
 
   /**
    * Handles creating a new list within a group.
    */
   private void handleNewListInGroup(Group group) {
-    String name = generateUntitledListName();
-    GroceryList newList = appStateService.addList(name);
-    appStateService.addListToGroup(newList, group);
-    appStateService.selectList(newList);
+    try {
+      String name = generateUntitledListName();
+      ListDto newListDto = apiClient.createList(name);
 
-    // Expand group if collapsed
-    groupExpandedState.put(group, true);
+      // Add list to group
+      String groupId = GroupDto.generateId(group.getName());
+      String listId = newListDto.getId();
+      apiClient.addListToGroup(groupId, listId);
 
-    loadSidebar();
-    refreshContentArea();
+      // Set group to expanded and select the new list
+      groupExpandedState.put(group.getName(), true);
+      selectedListId = listId;
 
-    // Defer scrolling and inline edit trigger until after UI layout completes
-    Platform.runLater(() -> Platform.runLater(() -> {
-      scrollToList(newList);
-      // Trigger inline editing on the new list
-      for (Map.Entry<ListItemView, GroceryList> entry : listViewMap.entrySet()) {
-        if (entry.getValue().equals(newList)) {
-          entry.getKey().triggerRename();
-          break;
-        }
-      }
-    }));
+      rebuildUI();
+
+      // Defer scrolling and rename trigger until after UI layout completes
+      Platform.runLater(() -> Platform.runLater(() -> scrollToSelectedList(true)));
+    } catch (IOException | InterruptedException e) {
+      handleNetworkError(e);
+    } catch (HttpException e) {
+      handleHttpError(e);
+    }
   }
 
   /**
@@ -1161,9 +1201,16 @@ public class MainController {
 
     ButtonType result = alert.showAndWait().orElse(ButtonType.CANCEL);
     if (result == ButtonType.OK) {
-      appStateService.removeGroup(group);
-      groupExpandedState.remove(group);
-      loadSidebar();
+      try {
+        String groupId = GroupDto.generateId(group.getName());
+        apiClient.deleteGroup(groupId);
+        groupExpandedState.remove(group.getName());
+        rebuildUI();
+      } catch (IOException | InterruptedException e) {
+        handleNetworkError(e);
+      } catch (HttpException e) {
+        handleHttpError(e);
+      }
     }
   }
 
@@ -1171,9 +1218,113 @@ public class MainController {
    * Handles ungrouping all lists from a group.
    */
   private void handleUngroupLists(Group group) {
-    appStateService.ungroupLists(group);
-    groupExpandedState.remove(group);
-    loadSidebar();
+    try {
+      String groupId = GroupDto.generateId(group.getName());
+      apiClient.ungroupLists(groupId);
+      groupExpandedState.remove(group.getName());
+      rebuildUI();
+    } catch (IOException | InterruptedException e) {
+      handleNetworkError(e);
+    } catch (HttpException e) {
+      handleHttpError(e);
+    }
+  }
+
+  // ===== REST API Helper Methods =====
+
+  /**
+   * Saves an item to the server via REST API.
+   *
+   * <p>This method is called by the ViewModel when an item's properties change
+   * (name, quantity, or checked state). It updates the item on the server.
+   *
+   * @param item the item to save (already modified in memory)
+   * @param list the list containing the item
+   */
+  private void saveItemToServer(GroceryItem item, GroceryList list) {
+    try {
+      String listId = ListDto.generateId(list.getName());
+      int index = list.getItems().indexOf(item);
+      if (index >= 0) {
+        apiClient.updateItem(listId, index,
+            item.getName(), item.getQuantity(), item.isChecked());
+      }
+    } catch (IOException | InterruptedException e) {
+      handleNetworkError(e);
+    } catch (HttpException e) {
+      handleHttpError(e);
+    }
+  }
+
+
+
+  /**
+   * Gets all groups from REST API.
+   *
+   * @return list of all groups, or empty list on error
+   */
+  private java.util.List<Group> getAllGroups() {
+    try {
+      java.util.List<GroupDto> groupDtos = apiClient.getAllGroups();
+      java.util.List<Group> groups = new java.util.ArrayList<>();
+      for (GroupDto dto : groupDtos) {
+        groups.add(dto.toDomain());
+      }
+      return groups;
+    } catch (IOException | InterruptedException | HttpException e) {
+      return new java.util.ArrayList<>();
+    }
+  }
+
+  // ===== REST API Error Handling =====
+
+  /**
+   * Shows an error dialog to the user.
+   *
+   * @param title the dialog title
+   * @param message the error message
+   */
+  private void showErrorDialog(String title, String message) {
+    Alert alert = new Alert(Alert.AlertType.ERROR);
+    alert.setTitle(title);
+    alert.setHeaderText(null);
+    alert.setContentText(message);
+    alert.showAndWait();
+  }
+
+  /**
+   * Handles network errors (IOException, InterruptedException).
+   *
+   * @param e the exception
+   */
+  private void handleNetworkError(Exception e) {
+    String message = "Cannot connect to server. Please ensure the server is running.";
+    showErrorDialog("Connection Error", message);
+    e.printStackTrace(); // Log for debugging
+  }
+
+  /**
+   * Handles HTTP errors from the REST API.
+   *
+   * @param e the HTTP exception
+   */
+  private void handleHttpError(HttpException e) {
+    String message;
+    switch (e.getStatusCode()) {
+      case 400:
+        message = "Invalid request: " + e.getMessage();
+        break;
+      case 404:
+        message = "Resource not found";
+        break;
+      case 500:
+        message = "Server error occurred. Please try again.";
+        break;
+      default:
+        message = "An error occurred: " + e.getMessage();
+    }
+    showErrorDialog("Error", message);
+    e.printStackTrace(); // Log for debugging
   }
 }
 

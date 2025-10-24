@@ -12,7 +12,6 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
 import no.ntnu.it1901.group12.core.model.GroceryItem;
-import no.ntnu.it1901.group12.restserver.service.AppStateService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -22,15 +21,15 @@ import org.junit.jupiter.api.Test;
  */
 class GroceryItemViewModelTest {
 
-  private AppStateService mockAppStateService;
+  private Runnable mockOnSave;
   private GroceryItem item;
   private GroceryItemViewModel viewModel;
 
   @BeforeEach
   void setUp() {
-    mockAppStateService = mock(AppStateService.class);
+    mockOnSave = mock(Runnable.class);
     item = new GroceryItem("Milk", "2L", false);
-    viewModel = new GroceryItemViewModel(item, mockAppStateService);
+    viewModel = new GroceryItemViewModel(item, mockOnSave);
   }
 
   // ===== Constructor Tests =====
@@ -46,18 +45,18 @@ class GroceryItemViewModelTest {
   void testConstructor_nullItem_throwsException() {
     assertThrows(
         IllegalArgumentException.class,
-        () -> new GroceryItemViewModel(null, mockAppStateService));
+        () -> new GroceryItemViewModel(null, mockOnSave));
   }
 
   @Test
-  void testConstructor_nullAppStateService_throwsException() {
+  void testConstructor_nullCallback_throwsException() {
     assertThrows(IllegalArgumentException.class, () -> new GroceryItemViewModel(item, null));
   }
 
   @Test
   void testConstructor_itemWithNullQuantity() {
     GroceryItem itemWithoutQuantity = new GroceryItem("Bread");
-    GroceryItemViewModel vm = new GroceryItemViewModel(itemWithoutQuantity, mockAppStateService);
+    GroceryItemViewModel vm = new GroceryItemViewModel(itemWithoutQuantity, mockOnSave);
 
     assertEquals("Bread", vm.getName());
     assertEquals(null, vm.getQuantity());
@@ -100,7 +99,7 @@ class GroceryItemViewModelTest {
   void testNameProperty_validChange_triggersSave() {
     viewModel.nameProperty().set("Bread");
 
-    verify(mockAppStateService, times(1)).saveCurrentState();
+    verify(mockOnSave, times(1)).run();
   }
 
   @Test
@@ -109,7 +108,7 @@ class GroceryItemViewModelTest {
     viewModel.nameProperty().set("Eggs");
     viewModel.nameProperty().set("Cheese");
 
-    verify(mockAppStateService, times(3)).saveCurrentState();
+    verify(mockOnSave, times(3)).run();
     assertEquals("Cheese", item.getName());
   }
 
@@ -119,7 +118,7 @@ class GroceryItemViewModelTest {
     viewModel.nameProperty().set("");
 
     assertEquals(originalName, item.getName()); // Domain model unchanged
-    verify(mockAppStateService, never()).saveCurrentState();
+    verify(mockOnSave, never()).run();
   }
 
   @Test
@@ -128,7 +127,7 @@ class GroceryItemViewModelTest {
     viewModel.nameProperty().set("   ");
 
     assertEquals(originalName, item.getName());
-    verify(mockAppStateService, never()).saveCurrentState();
+    verify(mockOnSave, never()).run();
   }
 
   @Test
@@ -137,7 +136,7 @@ class GroceryItemViewModelTest {
     viewModel.nameProperty().set(null);
 
     assertEquals(originalName, item.getName());
-    verify(mockAppStateService, never()).saveCurrentState();
+    verify(mockOnSave, never()).run();
   }
 
   @Test
@@ -148,7 +147,7 @@ class GroceryItemViewModelTest {
     viewModel.nameProperty().set(tooLongName);
 
     assertEquals(originalName, item.getName());
-    verify(mockAppStateService, never()).saveCurrentState();
+    verify(mockOnSave, never()).run();
   }
 
   @Test
@@ -158,7 +157,7 @@ class GroceryItemViewModelTest {
     viewModel.nameProperty().set(maxLengthName);
 
     assertEquals(maxLengthName, item.getName());
-    verify(mockAppStateService, times(1)).saveCurrentState();
+    verify(mockOnSave, times(1)).run();
   }
 
   @Test
@@ -166,7 +165,7 @@ class GroceryItemViewModelTest {
     viewModel.nameProperty().set("X");
 
     assertEquals("X", item.getName());
-    verify(mockAppStateService, times(1)).saveCurrentState();
+    verify(mockOnSave, times(1)).run();
   }
 
   // ===== Quantity Property Synchronization Tests =====
@@ -183,7 +182,7 @@ class GroceryItemViewModelTest {
   void testQuantityProperty_change_triggersSave() {
     viewModel.quantityProperty().set("1kg");
 
-    verify(mockAppStateService, times(1)).saveCurrentState();
+    verify(mockOnSave, times(1)).run();
   }
 
   @Test
@@ -191,7 +190,7 @@ class GroceryItemViewModelTest {
     viewModel.quantityProperty().set(null);
 
     assertEquals(null, item.getQuantity());
-    verify(mockAppStateService, times(1)).saveCurrentState();
+    verify(mockOnSave, times(1)).run();
   }
 
   @Test
@@ -199,7 +198,7 @@ class GroceryItemViewModelTest {
     viewModel.quantityProperty().set("");
 
     assertEquals("", item.getQuantity());
-    verify(mockAppStateService, times(1)).saveCurrentState();
+    verify(mockOnSave, times(1)).run();
   }
 
   @Test
@@ -208,7 +207,7 @@ class GroceryItemViewModelTest {
     viewModel.quantityProperty().set("3");
     viewModel.quantityProperty().set("5");
 
-    verify(mockAppStateService, times(3)).saveCurrentState();
+    verify(mockOnSave, times(3)).run();
     assertEquals("5", item.getQuantity());
   }
 
@@ -226,13 +225,13 @@ class GroceryItemViewModelTest {
   void testCheckedProperty_setToTrue_triggersSave() {
     viewModel.checkedProperty().set(true);
 
-    verify(mockAppStateService, times(1)).saveCurrentState();
+    verify(mockOnSave, times(1)).run();
   }
 
   @Test
   void testCheckedProperty_setToFalse_updatesDomainModel() {
     item.setChecked(true); // Start as checked
-    GroceryItemViewModel vm = new GroceryItemViewModel(item, mockAppStateService);
+    GroceryItemViewModel vm = new GroceryItemViewModel(item, mockOnSave);
 
     vm.checkedProperty().set(false);
 
@@ -246,7 +245,7 @@ class GroceryItemViewModelTest {
     viewModel.checkedProperty().set(false);
     viewModel.checkedProperty().set(true);
 
-    verify(mockAppStateService, times(3)).saveCurrentState();
+    verify(mockOnSave, times(3)).run();
     assertTrue(item.isChecked());
   }
 
@@ -261,22 +260,22 @@ class GroceryItemViewModelTest {
     assertEquals("Cheese", item.getName());
     assertEquals("200g", item.getQuantity());
     assertTrue(item.isChecked());
-    verify(mockAppStateService, times(3)).saveCurrentState();
+    verify(mockOnSave, times(3)).run();
   }
 
   @Test
   void testMixedValidAndInvalidChanges() {
     // Valid change
     viewModel.nameProperty().set("Butter");
-    verify(mockAppStateService, times(1)).saveCurrentState();
+    verify(mockOnSave, times(1)).run();
 
     // Invalid change (empty)
     viewModel.nameProperty().set("");
-    verify(mockAppStateService, times(1)).saveCurrentState(); // Still only 1 save
+    verify(mockOnSave, times(1)).run(); // Still only 1 save
 
     // Another valid change
     viewModel.nameProperty().set("Jam");
-    verify(mockAppStateService, times(2)).saveCurrentState();
+    verify(mockOnSave, times(2)).run();
 
     assertEquals("Jam", item.getName());
   }
@@ -286,7 +285,7 @@ class GroceryItemViewModelTest {
   @Test
   void testViewModel_itemStartsChecked() {
     GroceryItem checkedItem = new GroceryItem("Eggs", "12", true);
-    GroceryItemViewModel vm = new GroceryItemViewModel(checkedItem, mockAppStateService);
+    GroceryItemViewModel vm = new GroceryItemViewModel(checkedItem, mockOnSave);
 
     assertTrue(vm.isChecked());
     assertEquals("Eggs", vm.getName());
@@ -296,7 +295,7 @@ class GroceryItemViewModelTest {
   @Test
   void testViewModel_itemWithoutQuantity() {
     GroceryItem simpleItem = new GroceryItem("Salt");
-    GroceryItemViewModel vm = new GroceryItemViewModel(simpleItem, mockAppStateService);
+    GroceryItemViewModel vm = new GroceryItemViewModel(simpleItem, mockOnSave);
 
     assertEquals("Salt", vm.getName());
     assertEquals(null, vm.getQuantity());
@@ -311,6 +310,6 @@ class GroceryItemViewModelTest {
     }
 
     assertEquals("Item9", item.getName());
-    verify(mockAppStateService, times(10)).saveCurrentState();
+    verify(mockOnSave, times(10)).run();
   }
 }

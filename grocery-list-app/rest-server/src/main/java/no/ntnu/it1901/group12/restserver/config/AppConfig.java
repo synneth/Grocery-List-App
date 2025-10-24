@@ -17,13 +17,14 @@ public class AppConfig {
   /**
    * Creates a DataStore bean for JSON persistence.
    *
-   * <p>Uses the production data path for data storage.
+   * <p>Data is stored at grocery-list-app/data/grocery-data.json.
+   * The path ../data/ goes up from rest-server/ to grocery-list-app/.
    *
    * @return a JsonDataStore instance
    */
   @Bean
   public DataStore dataStore() {
-    return new JsonDataStore("./data/grocery-data.json");
+    return new JsonDataStore("../data/grocery-data.json");
   }
 
   /**

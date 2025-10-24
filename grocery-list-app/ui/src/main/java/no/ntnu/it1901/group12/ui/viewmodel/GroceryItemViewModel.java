@@ -6,7 +6,6 @@ import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.property.StringProperty;
 import no.ntnu.it1901.group12.core.model.GroceryItem;
-import no.ntnu.it1901.group12.restserver.service.AppStateService;
 
 /**
  * ViewModel for GroceryItem that bridges the JavaFX UI and domain model.
@@ -25,15 +24,15 @@ import no.ntnu.it1901.group12.restserver.service.AppStateService;
  *
  * <p>Usage:
  * <pre>
- * GroceryItemViewModel viewModel = new GroceryItemViewModel(item, service);
+ * GroceryItemViewModel viewModel = new GroceryItemViewModel(item, () -> saveToServer());
  * textField.textProperty().bindBidirectional(viewModel.nameProperty());
- * // Changes in textField automatically update the domain model and persist
+ * // Changes in textField automatically update the domain model and trigger save callback
  * </pre>
  */
 public class GroceryItemViewModel {
 
   private final GroceryItem item;
-  private final AppStateService appStateService;
+  private final Runnable onSave;
 
   private final StringProperty name;
   private final StringProperty quantity;
@@ -43,23 +42,23 @@ public class GroceryItemViewModel {
    * Constructs a ViewModel for the given GroceryItem.
    *
    * @param item the domain model item to wrap
-   * @param appStateService the service for triggering persistence saves
-   * @throws IllegalArgumentException if item or appStateService is null
+   * @param onSave callback to invoke when item changes (for persistence)
+   * @throws IllegalArgumentException if item or onSave is null
    */
   @SuppressFBWarnings(
       value = "EI_EXPOSE_REP2",
       justification = "ViewModel intentionally holds references to mutable domain objects and "
-          + "services for MVVM pattern. This is the design - the ViewModel acts as a bridge.")
-  public GroceryItemViewModel(GroceryItem item, AppStateService appStateService) {
+          + "callbacks for MVVM pattern. This is the design - the ViewModel acts as a bridge.")
+  public GroceryItemViewModel(GroceryItem item, Runnable onSave) {
     if (item == null) {
       throw new IllegalArgumentException("Item cannot be null");
     }
-    if (appStateService == null) {
-      throw new IllegalArgumentException("AppStateService cannot be null");
+    if (onSave == null) {
+      throw new IllegalArgumentException("Save callback cannot be null");
     }
 
     this.item = item;
-    this.appStateService = appStateService;
+    this.onSave = onSave;
 
     // Initialize properties with current item values
     this.name = new SimpleStringProperty(item.getName());
@@ -74,27 +73,27 @@ public class GroceryItemViewModel {
    * Sets up listeners that sync property changes to the domain model.
    *
    * <p>When a property changes, the listener validates the change, updates the domain model, and
-   * triggers a persistence save.
+   * triggers the save callback.
    */
   private void setupPropertyListeners() {
     // Name property listener - validates before updating domain
     name.addListener((observable, oldValue, newValue) -> {
       if (newValue != null && isValidName(newValue)) {
         item.setName(newValue);
-        appStateService.saveCurrentState();
+        onSave.run();
       }
     });
 
     // Quantity property listener - no validation needed (free text)
     quantity.addListener((observable, oldValue, newValue) -> {
       item.setQuantity(newValue);
-      appStateService.saveCurrentState();
+      onSave.run();
     });
 
     // Checked property listener
     checked.addListener((observable, oldValue, newValue) -> {
       item.setChecked(newValue);
-      appStateService.saveCurrentState();
+      onSave.run();
     });
   }
 

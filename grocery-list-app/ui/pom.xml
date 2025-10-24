@@ -30,18 +30,17 @@
             <version>${project.version}</version>
         </dependency>
 
-        <!-- Persistence module dependency -->
-        <dependency>
-            <groupId>no.ntnu.it1901.group12</groupId>
-            <artifactId>persistence</artifactId>
-            <version>${project.version}</version>
-        </dependency>
-
-        <!-- REST Server module dependency (for AppStateService) -->
+        <!-- REST Server module dependency (for DTOs - API contract) -->
         <dependency>
             <groupId>no.ntnu.it1901.group12</groupId>
             <artifactId>rest-server</artifactId>
             <version>${project.version}</version>
+        </dependency>
+
+        <!-- Jackson for JSON serialization (REST API client) -->
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
         </dependency>
 
         <!-- JavaFX -->

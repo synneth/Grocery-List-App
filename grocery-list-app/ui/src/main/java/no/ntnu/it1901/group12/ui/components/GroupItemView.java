@@ -150,6 +150,18 @@ public class GroupItemView extends VBox {
   }
 
   /**
+   * Returns the header row component for context menu positioning.
+   *
+   * @return the header HBox
+   */
+  @SuppressFBWarnings(
+      value = "EI_EXPOSE_REP",
+      justification = "Header row must be exposed for context menu positioning")
+  public HBox getHeaderRow() {
+    return headerRow;
+  }
+
+  /**
    * Adds a ListItemView to this group.
    *
    * @param listItem the list item to add
