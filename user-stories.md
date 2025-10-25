@@ -15,3 +15,7 @@ It acts as a central hub to get a quick overview of all the user stories. The is
 - [Edit existing items](https://git.ntnu.no/IT1901-2025-groups/gr2512/issues/65)
 - [Check purchased items](https://git.ntnu.no/IT1901-2025-groups/gr2512/issues/66)
 - [Quick clear purchased items](https://git.ntnu.no/IT1901-2025-groups/gr2512/issues/67)
+- [Search for lists and items](https://git.ntnu.no/IT1901-2025-groups/gr2512/issues/126)
+- [Export grocery list to shareable text format](https://git.ntnu.no/IT1901-2025-groups/gr2512/issues/129)
+- [Toggle between light and dark themes](https://git.ntnu.no/IT1901-2025-groups/gr2512/issues/131)
+- [Hide checked items to focus on remaining tasks](https://git.ntnu.no/IT1901-2025-groups/gr2512/issues/133)
