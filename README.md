@@ -14,22 +14,47 @@ A JavaFX-based desktop application for managing grocery shopping lists. Organize
 
 ### Run the Application
 
-In the Eclipse Che terminal:
+The application uses a REST client-server architecture. You need to start both the server and client in separate terminals.
+
+**Terminal 1 - Start the REST Server:**
 
 ```bash
 cd grocery-list-app
-mvn clean install -DskipTests
-mvn -pl ui javafx:run
+mvn clean install
+mvn -pl rest-server spring-boot:run
 ```
 
 This will:
-- Build the project (skipping tests for speed)
-- Launch the JavaFX application
+- Build all modules
+- Start the Spring Boot REST server on `http://localhost:8080`
+
+**Terminal 2 - Start the JavaFX Client:**
+
+```bash
+cd grocery-list-app
+mvn -pl ui-client javafx:run
+```
+
+This will:
+- Launch the JavaFX client application
+- Connect to the REST server at `http://localhost:8080`
 
 **Access the GUI:**
 1. Look for the **Endpoints** section in your workspace
 2. Click on the **`6080-desktop-ui`** endpoint
 3. The JavaFX application will appear in the virtual desktop
+
+**Note:** The server must be running before starting the client.
+
+**Stopping the Application:**
+
+If you need to restart and the server doesn't stop correctly:
+
+```bash
+pkill -9 java
+```
+
+This will terminate all Java processes, allowing you to start fresh.
 
 ### Run Tests
 
@@ -49,7 +74,8 @@ This will:
 After running tests, HTML coverage reports are generated at:
 - `grocery-list-app/core/target/site/jacoco/index.html`
 - `grocery-list-app/persistence/target/site/jacoco/index.html`
-- `grocery-list-app/ui/target/site/jacoco/index.html`
+- `grocery-list-app/rest-server/target/site/jacoco/index.html`
+- `grocery-list-app/ui-client/target/site/jacoco/index.html`
 
 To view them in Eclipse Che:
 
@@ -73,6 +99,7 @@ Then access the report via the workspace's **`8080-tcp`** endpoint. Repeat for o
 
 - **Java 21** (OpenJDK)
 - **Maven** (multi-module project)
+- **Spring Boot 3.x** (REST API server)
 - **JavaFX 21** (UI framework)
 - **Jackson 2.15.2** (JSON serialization)
 - **JUnit 5**, **Mockito** (testing)
