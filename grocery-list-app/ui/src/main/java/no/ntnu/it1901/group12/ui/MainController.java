@@ -30,7 +30,6 @@ import no.ntnu.it1901.group12.restserver.dto.ListDto;
 import no.ntnu.it1901.group12.ui.client.HttpException;
 import no.ntnu.it1901.group12.ui.client.RestApiClient;
 import no.ntnu.it1901.group12.ui.components.EditPanelView;
-import no.ntnu.it1901.group12.ui.components.EmptyStateView;
 import no.ntnu.it1901.group12.ui.components.GroupItemView;
 import no.ntnu.it1901.group12.ui.components.ItemRowView;
 import no.ntnu.it1901.group12.ui.components.ListHeaderView;
@@ -532,11 +531,18 @@ public class MainController {
     currentListViewModels.clear(); // Clear ViewModel cache when switching lists
 
     if (selectedListId == null) {
-      // No list selected - show empty state wrapped in HBox for consistency
+      // No list selected - show header with "No list selected" text + empty content area
       mainLayout = new HBox(0);
-      EmptyStateView emptyState = new EmptyStateView();
-      HBox.setHgrow(emptyState, Priority.ALWAYS);
-      mainLayout.getChildren().add(emptyState);
+      VBox contentContainer = new VBox(10);
+      HBox.setHgrow(contentContainer, Priority.ALWAYS);
+
+      // Header shows "No list selected" (ListHeaderView handles null as "No list selected")
+      ListHeaderView header = new ListHeaderView(null);
+      header.setMenuDisabled(false); // Menu enabled even without list (for future features)
+
+      contentContainer.getChildren().add(header);
+      // No EmptyStateView - just empty space below header
+      mainLayout.getChildren().add(contentContainer);
       contentPane.getChildren().add(mainLayout);
     } else {
       // List selected - fetch and show its contents
@@ -568,6 +574,10 @@ public class MainController {
     // Add list header
     ListHeaderView header = new ListHeaderView(list.getName());
     header.setOnRename((oldName, newName) -> handleListHeaderRename(list, header, oldName, newName));
+
+    // Menu is enabled when list is selected (default state)
+    // Menu won't be shown when no list selected (header not created in that case)
+    header.setMenuDisabled(false);
 
     // Create scrollable area for items
     VBox itemsContainer = new VBox(5); // 5px spacing between items
