@@ -61,6 +61,9 @@ public final class FontAwesomeIcons {
   /** Cancel icon (cancel/close). */
   public static final String CANCEL = "\uf00d";
 
+  /** More options icon (three-dot menu). */
+  public static final String MORE_OPTIONS = "\uf141";
+
   private FontAwesomeIcons() {
     // Prevent instantiation
   }

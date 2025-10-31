@@ -198,7 +198,7 @@ class RestApiClientIntegrationTest {
 
     // Verify lists still exist as ungrouped
     ListDto list = client.getListById(list2Id);
-    assertThat(list.getName()).isEqualTo("Hardwaree");
+    assertThat(list.getName()).isEqualTo("Hardware");
     assertThat(list.getGroupId()).isNull();
   }
 
