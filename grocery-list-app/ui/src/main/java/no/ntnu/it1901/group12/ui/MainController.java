@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -11,6 +12,7 @@ import javafx.application.Platform;
 import javafx.beans.property.IntegerProperty;
 import javafx.beans.property.SimpleIntegerProperty;
 import javafx.fxml.FXML;
+import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
@@ -20,6 +22,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.Menu;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.control.TextField;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.StackPane;
@@ -83,6 +86,9 @@ public class MainController {
 
   // Track checked item count for reactive button state
   private IntegerProperty checkedItemCount;
+
+  // Item search field
+  private TextField itemSearchField;
 
   /**
    * Initializes the controller after FXML elements have been injected.
@@ -538,15 +544,19 @@ public class MainController {
     if (selectedListId == null) {
       // No list selected - show header with "No list selected" text + empty content area
       mainLayout = new HBox(0);
-      VBox contentContainer = new VBox(10);
+      VBox contentContainer = new VBox(0); // No spacing for tight layout
       HBox.setHgrow(contentContainer, Priority.ALWAYS);
 
       // Header shows "No list selected" (ListHeaderView handles null as "No list selected")
       ListHeaderView header = new ListHeaderView(null);
       header.setMenuDisabled(false); // Menu enabled even without list (for future features)
 
-      contentContainer.getChildren().add(header);
-      // No EmptyStateView - just empty space below header
+      // Create disabled item search field
+      HBox searchField = createItemSearchField();
+      itemSearchField.setDisable(true);
+
+      contentContainer.getChildren().addAll(header, searchField);
+      // No EmptyStateView - just empty space below search field
       mainLayout.getChildren().add(contentContainer);
       contentPane.getChildren().add(mainLayout);
     } else {
@@ -566,6 +576,73 @@ public class MainController {
   }
 
   /**
+   * Creates the item search field with clear button.
+   *
+   * @return HBox containing the search field
+   */
+  private HBox createItemSearchField() {
+    HBox searchContainer = new HBox(8); // 8px spacing between field and clear button
+    searchContainer.setAlignment(Pos.CENTER_LEFT);
+    searchContainer.setPadding(new Insets(0, 16, 5, 16)); // 16px horizontal, 5px bottom
+
+    // Create search text field
+    itemSearchField = new TextField();
+    itemSearchField.setPromptText("Search items...");
+    itemSearchField.setStyle(
+        "-fx-font-size: 13px; "
+        + "-fx-background-color: white; "
+        + "-fx-border-color: #d0d0d0; "
+        + "-fx-border-radius: 4; "
+        + "-fx-background-radius: 4; "
+        + "-fx-padding: 6 10;"
+    );
+    HBox.setHgrow(itemSearchField, Priority.ALWAYS);
+
+    // Create clear button (×)
+    Label clearIcon = new Label("×");
+    clearIcon.setStyle(
+        "-fx-font-size: 18px; "
+        + "-fx-text-fill: #808080; "
+        + "-fx-cursor: hand; "
+        + "-fx-padding: 4 8;"
+    );
+
+    // Clear button hover effect
+    clearIcon.setOnMouseEntered(e -> clearIcon.setStyle(
+        "-fx-font-size: 18px; "
+        + "-fx-text-fill: #404040; "
+        + "-fx-cursor: hand; "
+        + "-fx-padding: 4 8;"
+    ));
+    clearIcon.setOnMouseExited(e -> clearIcon.setStyle(
+        "-fx-font-size: 18px; "
+        + "-fx-text-fill: #808080; "
+        + "-fx-cursor: hand; "
+        + "-fx-padding: 4 8;"
+    ));
+
+    // Clear button click handler
+    clearIcon.setOnMouseClicked(e -> {
+      itemSearchField.clear();
+      itemSearchField.requestFocus();
+    });
+
+    // Initially hide clear button
+    clearIcon.setVisible(false);
+    clearIcon.setManaged(false);
+
+    // Show/hide clear button based on text field content
+    itemSearchField.textProperty().addListener((obs, oldText, newText) -> {
+      boolean hasText = newText != null && !newText.isEmpty();
+      clearIcon.setVisible(hasText);
+      clearIcon.setManaged(hasText);
+    });
+
+    searchContainer.getChildren().addAll(itemSearchField, clearIcon);
+    return searchContainer;
+  }
+
+  /**
    * Displays the content of the given list in the content area.
    */
   private void displayListContent(GroceryList list) {
@@ -576,7 +653,7 @@ public class MainController {
     mainLayout = new HBox(0); // No spacing between content and panel
 
     // Create container for content
-    VBox contentContainer = new VBox(10); // 10px spacing
+    VBox contentContainer = new VBox(0); // No spacing for tight layout
     HBox.setHgrow(contentContainer, Priority.ALWAYS); // Content expands to fill available space
 
     // Add list header
@@ -586,8 +663,13 @@ public class MainController {
     // Menu is enabled when list is selected
     header.setMenuDisabled(false);
 
+    // Create item search field
+    HBox searchField = createItemSearchField();
+    itemSearchField.setDisable(false); // Enable when list is selected
+
     // Create scrollable area for items
     VBox itemsContainer = new VBox(5); // 5px spacing between items
+    itemsContainer.setPadding(new Insets(0, 16, 0, 16)); // 16px horizontal padding to align with header
 
     // Initialize checked item count for reactive button state
     int initialCheckedCount = 0;
@@ -597,6 +679,9 @@ public class MainController {
       }
     }
     this.checkedItemCount = new SimpleIntegerProperty(initialCheckedCount);
+
+    // Build item views map for filtering
+    Map<ItemRowView, GroceryItem> itemViewsMap = new HashMap<>();
 
     for (GroceryItem item : list.getItems()) {
       // Get or create ViewModel for this item (cached for this list)
@@ -635,7 +720,30 @@ public class MainController {
       itemView.setContextMenuHandler(view -> buildItemContextMenu(item, list, view));
 
       itemsContainer.getChildren().add(itemView);
+      itemViewsMap.put(itemView, item);
     }
+
+    // Add real-time filtering listener to search field
+    itemSearchField.textProperty().addListener((obs, oldText, newText) -> {
+      String searchTerm = (newText == null) ? "" : newText.trim().toLowerCase(Locale.ROOT);
+
+      if (searchTerm.isEmpty()) {
+        // No search term - show all items
+        for (ItemRowView itemView : itemViewsMap.keySet()) {
+          itemView.setVisible(true);
+          itemView.setManaged(true);
+        }
+      } else {
+        // Filter items by search term (case-insensitive partial match)
+        for (Map.Entry<ItemRowView, GroceryItem> entry : itemViewsMap.entrySet()) {
+          ItemRowView itemView = entry.getKey();
+          GroceryItem item = entry.getValue();
+          boolean matches = item.getName().toLowerCase(Locale.ROOT).contains(searchTerm);
+          itemView.setVisible(matches);
+          itemView.setManaged(matches);
+        }
+      }
+    });
 
     ScrollPane scrollPane = new ScrollPane(itemsContainer);
     scrollPane.setFitToWidth(true);
@@ -691,7 +799,7 @@ public class MainController {
     addItemButton.setMaxWidth(Double.MAX_VALUE);
     clearCompletedButton.setMaxWidth(Double.MAX_VALUE);
 
-    contentContainer.getChildren().addAll(header, scrollPane, buttonBar);
+    contentContainer.getChildren().addAll(header, searchField, scrollPane, buttonBar);
 
     // Add content container to main layout
     mainLayout.getChildren().add(contentContainer);
