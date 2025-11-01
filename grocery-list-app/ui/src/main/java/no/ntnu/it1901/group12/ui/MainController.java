@@ -116,6 +116,9 @@ public class MainController {
   private List<GroceryList> allListsCache = new ArrayList<>();
   private List<Group> allGroupsCache = new ArrayList<>();
 
+  // Track hide checked items toggle state (session-only, resets on list switch)
+  private boolean hideCheckedItems = false;
+
   /**
    * Initializes the controller after FXML elements have been injected.
    *
@@ -384,6 +387,42 @@ public class MainController {
     region.setFocusTraversable(true);
     region.setStyle("-fx-focus-color: transparent;");
     region.setOnMouseClicked(e -> region.requestFocus());
+  }
+
+  /**
+   * Creates the menu item for hiding/showing checked items.
+   *
+   * <p>The menu item's text and icon change based on the current state:
+   * - When showing all items: displays "Hide checked" with eye-slash icon
+   * - When hiding checked items: displays "Show checked" with eye icon
+   *
+   * @return the configured menu item
+   */
+  private MenuItem createHideCheckedMenuItem() {
+    MenuItem hideCheckedItem = new MenuItem();
+
+    // Set text and icon based on current state
+    if (hideCheckedItems) {
+      // Currently hiding - show option to reveal checked items
+      hideCheckedItem.setText("Show checked");
+      Label eyeIcon = FontAwesomeIcon.createIcon(FontAwesomeIcons.EYE, 14);
+      eyeIcon.setStyle("-fx-text-fill: #606060;");
+      hideCheckedItem.setGraphic(eyeIcon);
+    } else {
+      // Currently showing all - show option to hide checked items
+      hideCheckedItem.setText("Hide checked");
+      Label eyeSlashIcon = FontAwesomeIcon.createIcon(FontAwesomeIcons.EYE_SLASH, 14);
+      eyeSlashIcon.setStyle("-fx-text-fill: #606060;");
+      hideCheckedItem.setGraphic(eyeSlashIcon);
+    }
+
+    // Toggle state and refresh display when clicked
+    hideCheckedItem.setOnAction(e -> {
+      hideCheckedItems = !hideCheckedItems;
+      refreshContentArea();
+    });
+
+    return hideCheckedItem;
   }
 
   /**
@@ -679,6 +718,9 @@ public class MainController {
       closeEditPanel();
     }
 
+    // Reset hide checked items state when switching lists
+    hideCheckedItems = false;
+
     selectedListId = ListDto.generateId(list.getName());
     updateSelectionHighlight();
     refreshContentArea();
@@ -735,6 +777,9 @@ public class MainController {
     currentListViewModels.clear(); // Clear ViewModel cache when switching lists
 
     if (selectedListId == null) {
+      // Reset hide checked items state when no list is selected
+      hideCheckedItems = false;
+
       // No list selected - show header with "No list selected" text + empty content area
       mainLayout = new HBox(0);
       VBox contentContainer = new VBox(0); // No spacing for tight layout
@@ -834,6 +879,13 @@ public class MainController {
     // Create search result indicator label
     createSearchResultLabel();
 
+    // Add hide/show checked items menu item to More Options menu
+    MenuItem hideCheckedMenuItem = createHideCheckedMenuItem();
+    header.setOptionsMenuItems(hideCheckedMenuItem);
+
+    // Menu is enabled when list is selected
+    header.setMenuDisabled(false);
+
     // Create scrollable area for items
     VBox itemsContainer = new VBox(5); // 5px spacing between items
     itemsContainer.setPadding(new Insets(0, 16, 0, 16)); // 16px horizontal padding to align with header
@@ -921,6 +973,11 @@ public class MainController {
 
       // Create ItemRowView with ViewModel (auto-binds for live updates)
       ItemRowView itemView = new ItemRowView(viewModel);
+
+      // Set initial visibility based on hide checked state
+      boolean shouldBeVisible = !hideCheckedItems || !item.isChecked();
+      itemView.setVisible(shouldBeVisible);
+      itemView.setManaged(shouldBeVisible);
 
       // Wire click handler to open edit panel (left-click only, excluding checkbox clicks)
       itemView.setOnMouseClicked(event -> {
