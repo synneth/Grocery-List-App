@@ -597,31 +597,96 @@ public class MainController {
         + "-fx-border-color: #d0d0d0; "
         + "-fx-border-radius: 4; "
         + "-fx-background-radius: 4; "
-        + "-fx-padding: 6 10;"
+        + "-fx-padding: 6 10; "
+        + "-fx-prompt-text-fill: #a0a0a0;"
     );
+
+    // Add focus styling for better UX
+    itemSearchField.focusedProperty().addListener((obs, wasFocused, isNowFocused) -> {
+      if (itemSearchField.isDisabled()) {
+        return; // Don't apply focus styles when disabled
+      }
+      if (isNowFocused) {
+        itemSearchField.setStyle(
+            "-fx-font-size: 13px; "
+            + "-fx-background-color: white; "
+            + "-fx-border-color: #909090; "
+            + "-fx-border-radius: 4; "
+            + "-fx-background-radius: 4; "
+            + "-fx-padding: 6 10; "
+            + "-fx-prompt-text-fill: #a0a0a0;"
+        );
+      } else {
+        itemSearchField.setStyle(
+            "-fx-font-size: 13px; "
+            + "-fx-background-color: white; "
+            + "-fx-border-color: #d0d0d0; "
+            + "-fx-border-radius: 4; "
+            + "-fx-background-radius: 4; "
+            + "-fx-padding: 6 10; "
+            + "-fx-prompt-text-fill: #a0a0a0;"
+        );
+      }
+    });
+
+    // Add disabled styling
+    itemSearchField.disabledProperty().addListener((obs, wasDisabled, isDisabled) -> {
+      if (isDisabled) {
+        itemSearchField.setStyle(
+            "-fx-font-size: 13px; "
+            + "-fx-background-color: #f8f8f8; "
+            + "-fx-border-color: #e0e0e0; "
+            + "-fx-border-radius: 4; "
+            + "-fx-background-radius: 4; "
+            + "-fx-padding: 6 10; "
+            + "-fx-prompt-text-fill: #c0c0c0; "
+            + "-fx-opacity: 1.0;"
+        );
+      } else {
+        itemSearchField.setStyle(
+            "-fx-font-size: 13px; "
+            + "-fx-background-color: white; "
+            + "-fx-border-color: #d0d0d0; "
+            + "-fx-border-radius: 4; "
+            + "-fx-background-radius: 4; "
+            + "-fx-padding: 6 10; "
+            + "-fx-prompt-text-fill: #a0a0a0;"
+        );
+      }
+    });
+
     HBox.setHgrow(itemSearchField, Priority.ALWAYS);
 
     // Create clear button (×)
     Label clearIcon = new Label("×");
     clearIcon.setStyle(
-        "-fx-font-size: 18px; "
-        + "-fx-text-fill: #808080; "
+        "-fx-font-size: 20px; "
+        + "-fx-font-weight: normal; "
+        + "-fx-text-fill: #909090; "
         + "-fx-cursor: hand; "
-        + "-fx-padding: 4 8;"
+        + "-fx-padding: 2 6; "
+        + "-fx-background-color: transparent; "
+        + "-fx-background-radius: 3;"
     );
 
     // Clear button hover effect
     clearIcon.setOnMouseEntered(e -> clearIcon.setStyle(
-        "-fx-font-size: 18px; "
-        + "-fx-text-fill: #404040; "
+        "-fx-font-size: 20px; "
+        + "-fx-font-weight: normal; "
+        + "-fx-text-fill: #303030; "
         + "-fx-cursor: hand; "
-        + "-fx-padding: 4 8;"
+        + "-fx-padding: 2 6; "
+        + "-fx-background-color: #f0f0f0; "
+        + "-fx-background-radius: 3;"
     ));
     clearIcon.setOnMouseExited(e -> clearIcon.setStyle(
-        "-fx-font-size: 18px; "
-        + "-fx-text-fill: #808080; "
+        "-fx-font-size: 20px; "
+        + "-fx-font-weight: normal; "
+        + "-fx-text-fill: #909090; "
         + "-fx-cursor: hand; "
-        + "-fx-padding: 4 8;"
+        + "-fx-padding: 2 6; "
+        + "-fx-background-color: transparent; "
+        + "-fx-background-radius: 3;"
     ));
 
     // Clear button click handler
@@ -674,8 +739,10 @@ public class MainController {
     searchResultLabel = new Label();
     searchResultLabel.setStyle(
         "-fx-font-size: 12px; "
-        + "-fx-text-fill: #808080; "
-        + "-fx-padding: 0 16 5 16;"
+        + "-fx-font-style: italic; "
+        + "-fx-text-fill: #707070; "
+        + "-fx-padding: 0 16 5 16; "
+        + "-fx-background-color: transparent;"
     );
     searchResultLabel.setVisible(false); // Hidden by default
     searchResultLabel.setManaged(false); // Don't take up space when hidden
