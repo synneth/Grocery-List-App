@@ -90,6 +90,9 @@ public class MainController {
   // Item search field
   private TextField itemSearchField;
 
+  // Search result indicator label
+  private Label searchResultLabel;
+
   /**
    * Initializes the controller after FXML elements have been injected.
    *
@@ -667,6 +670,16 @@ public class MainController {
     HBox searchField = createItemSearchField();
     itemSearchField.setDisable(false); // Enable when list is selected
 
+    // Create search result indicator label
+    searchResultLabel = new Label();
+    searchResultLabel.setStyle(
+        "-fx-font-size: 12px; "
+        + "-fx-text-fill: #808080; "
+        + "-fx-padding: 0 16 5 16;"
+    );
+    searchResultLabel.setVisible(false); // Hidden by default
+    searchResultLabel.setManaged(false); // Don't take up space when hidden
+
     // Create scrollable area for items
     VBox itemsContainer = new VBox(5); // 5px spacing between items
     itemsContainer.setPadding(new Insets(0, 16, 0, 16)); // 16px horizontal padding to align with header
@@ -680,8 +693,9 @@ public class MainController {
     }
     this.checkedItemCount = new SimpleIntegerProperty(initialCheckedCount);
 
-    // Build item views map for filtering
+    // Build item views map for filtering and preserve insertion order
     Map<ItemRowView, GroceryItem> itemViewsMap = new HashMap<>();
+    List<ItemRowView> itemViewsInOrder = new ArrayList<>();
 
     for (GroceryItem item : list.getItems()) {
       // Get or create ViewModel for this item (cached for this list)
@@ -721,27 +735,63 @@ public class MainController {
 
       itemsContainer.getChildren().add(itemView);
       itemViewsMap.put(itemView, item);
+      itemViewsInOrder.add(itemView); // Preserve insertion order for restoring later
     }
 
     // Add real-time filtering listener to search field
     itemSearchField.textProperty().addListener((obs, oldText, newText) -> {
       String searchTerm = (newText == null) ? "" : newText.trim().toLowerCase(Locale.ROOT);
+      int totalItems = itemViewsMap.size();
 
       if (searchTerm.isEmpty()) {
-        // No search term - show all items
-        for (ItemRowView itemView : itemViewsMap.keySet()) {
+        // No search term - restore all items in original insertion order, hide result label
+        itemsContainer.getChildren().clear();
+        for (ItemRowView itemView : itemViewsInOrder) {
           itemView.setVisible(true);
           itemView.setManaged(true);
+          itemsContainer.getChildren().add(itemView);
         }
+        searchResultLabel.setVisible(false);
+        searchResultLabel.setManaged(false);
       } else {
-        // Filter items by search term (case-insensitive partial match)
+        // Filter and sort items by search term (case-insensitive partial match)
+        List<Map.Entry<ItemRowView, GroceryItem>> matchingEntries = new ArrayList<>();
+
         for (Map.Entry<ItemRowView, GroceryItem> entry : itemViewsMap.entrySet()) {
-          ItemRowView itemView = entry.getKey();
           GroceryItem item = entry.getValue();
-          boolean matches = item.getName().toLowerCase(Locale.ROOT).contains(searchTerm);
-          itemView.setVisible(matches);
-          itemView.setManaged(matches);
+          if (item.getName().toLowerCase(Locale.ROOT).contains(searchTerm)) {
+            matchingEntries.add(entry);
+          }
         }
+
+        // Sort matching items alphabetically (A-Z)
+        matchingEntries.sort((e1, e2) ->
+            e1.getValue().getName().compareToIgnoreCase(e2.getValue().getName()));
+
+        // Hide all items first
+        for (ItemRowView itemView : itemViewsMap.keySet()) {
+          itemView.setVisible(false);
+          itemView.setManaged(false);
+        }
+
+        // Reorder and show matching items
+        itemsContainer.getChildren().clear();
+        for (Map.Entry<ItemRowView, GroceryItem> entry : matchingEntries) {
+          ItemRowView itemView = entry.getKey();
+          itemView.setVisible(true);
+          itemView.setManaged(true);
+          itemsContainer.getChildren().add(itemView);
+        }
+
+        // Update result label
+        int matchCount = matchingEntries.size();
+        if (matchCount == 0) {
+          searchResultLabel.setText("No items found matching '" + newText.trim() + "'");
+        } else {
+          searchResultLabel.setText("Showing " + matchCount + " of " + totalItems + " items");
+        }
+        searchResultLabel.setVisible(true);
+        searchResultLabel.setManaged(true);
       }
     });
 
@@ -799,7 +849,7 @@ public class MainController {
     addItemButton.setMaxWidth(Double.MAX_VALUE);
     clearCompletedButton.setMaxWidth(Double.MAX_VALUE);
 
-    contentContainer.getChildren().addAll(header, searchField, scrollPane, buttonBar);
+    contentContainer.getChildren().addAll(header, searchField, searchResultLabel, scrollPane, buttonBar);
 
     // Add content container to main layout
     mainLayout.getChildren().add(contentContainer);
