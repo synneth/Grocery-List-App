@@ -64,6 +64,12 @@ public final class FontAwesomeIcons {
   /** More options icon (three-dot menu). */
   public static final String MORE_OPTIONS = "\uf141";
 
+  /** Eye icon (show checked items). */
+  public static final String EYE = "\uf06e";
+
+  /** Eye-slash icon (hide checked items). */
+  public static final String EYE_SLASH = "\uf070";
+
   private FontAwesomeIcons() {
     // Prevent instantiation
   }
