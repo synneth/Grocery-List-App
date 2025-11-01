@@ -1,7 +1,9 @@
 package no.ntnu.it1901.group12.ui;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -75,6 +77,9 @@ public class MainController {
   private EditPanelView editPanel;
   private boolean editPanelOpen = false;
   private HBox mainLayout; // Wrapper for content and edit panel
+
+  // Store current list to reuse instances when opening edit panel
+  private GroceryList currentList;
 
   // Track checked item count for reactive button state
   private IntegerProperty checkedItemCount;
@@ -254,7 +259,7 @@ public class MainController {
       int maxNumber = 0;
 
       // Fetch all lists from REST API
-      java.util.List<ListDto> allLists = apiClient.getAllLists();
+      List<ListDto> allLists = apiClient.getAllLists();
 
       for (ListDto listDto : allLists) {
         Matcher matcher = pattern.matcher(listDto.getName());
@@ -279,7 +284,7 @@ public class MainController {
       int maxNumber = 0;
 
       // Fetch all groups from REST API
-      java.util.List<GroupDto> allGroups = apiClient.getAllGroups();
+      List<GroupDto> allGroups = apiClient.getAllGroups();
 
       for (GroupDto groupDto : allGroups) {
         Matcher matcher = pattern.matcher(groupDto.getName());
@@ -388,8 +393,8 @@ public class MainController {
       groupViewMap.clear();
 
       // Fetch all lists and groups from REST API
-      java.util.List<ListDto> allListDtos = apiClient.getAllLists();
-      java.util.List<GroupDto> allGroupDtos = apiClient.getAllGroups();
+      List<ListDto> allListDtos = apiClient.getAllLists();
+      List<GroupDto> allGroupDtos = apiClient.getAllGroups();
 
       // Convert DTOs to domain models (preserve insertion order from server)
       Map<String, GroceryList> listsByName = new HashMap<>();
@@ -564,6 +569,9 @@ public class MainController {
    * Displays the content of the given list in the content area.
    */
   private void displayListContent(GroceryList list) {
+    // Store current list for reusing instances when opening edit panel
+    this.currentList = list;
+
     // Create main layout wrapper (for content + edit panel)
     mainLayout = new HBox(0); // No spacing between content and panel
 
@@ -575,8 +583,7 @@ public class MainController {
     ListHeaderView header = new ListHeaderView(list.getName());
     header.setOnRename((oldName, newName) -> handleListHeaderRename(list, header, oldName, newName));
 
-    // Menu is enabled when list is selected (default state)
-    // Menu won't be shown when no list selected (header not created in that case)
+    // Menu is enabled when list is selected
     header.setMenuDisabled(false);
 
     // Create scrollable area for items
@@ -781,28 +788,13 @@ public class MainController {
       rebuildUI();
 
       // Open edit panel for the new item after UI rebuilds (new item is at the end)
-      // Find the item from the ViewModels that were just created
       Platform.runLater(() -> {
-        if (!currentListViewModels.isEmpty()) {
-          // Find the last item (new items are added at the end)
-          GroceryItem lastItem = null;
-          for (GroceryItem item : currentListViewModels.keySet()) {
-            if (lastItem == null || item.getName().equals("New item")) {
-              lastItem = item;
-            }
-          }
-
-          if (lastItem != null) {
-            try {
-              // Fetch the list to pass to openEditPanelForItem
-              ListDto listDto = apiClient.getListById(selectedListId);
-              GroceryList updatedList = listDto.toDomain();
-              openEditPanelForItem(lastItem, updatedList);
-            } catch (IOException | InterruptedException | HttpException e) {
-              // Silently fail - item was created successfully, just couldn't open panel
-              // Intentional: No action needed, panel opening is best-effort
-            }
-          }
+        // Use currentList which has the fresh item instances from rebuildUI()
+        // This ensures ItemRowView and EditPanel share the same ViewModel instance
+        if (currentList != null && !currentList.getItems().isEmpty()) {
+          List<GroceryItem> items = currentList.getItems();
+          GroceryItem lastItem = items.get(items.size() - 1);
+          openEditPanelForItem(lastItem, currentList);
         }
       });
     } catch (IOException | InterruptedException e) {
@@ -1273,16 +1265,16 @@ public class MainController {
    *
    * @return list of all groups, or empty list on error
    */
-  private java.util.List<Group> getAllGroups() {
+  private List<Group> getAllGroups() {
     try {
-      java.util.List<GroupDto> groupDtos = apiClient.getAllGroups();
-      java.util.List<Group> groups = new java.util.ArrayList<>();
+      List<GroupDto> groupDtos = apiClient.getAllGroups();
+      List<Group> groups = new ArrayList<>();
       for (GroupDto dto : groupDtos) {
         groups.add(dto.toDomain());
       }
       return groups;
     } catch (IOException | InterruptedException | HttpException e) {
-      return new java.util.ArrayList<>();
+      return new ArrayList<>();
     }
   }
 

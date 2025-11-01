@@ -32,6 +32,32 @@ public class ListHeaderView extends HBox {
   private boolean isEditing = false;
   private MenuButton optionsButton;
 
+  // Menu button style constants
+  private static final String MENU_BUTTON_STYLE_NORMAL =
+      "-fx-background-color: white; "
+      + "-fx-border-color: #d0d0d0; "
+      + "-fx-border-radius: 4; "
+      + "-fx-background-radius: 4; "
+      + "-fx-padding: 6 10; "
+      + "-fx-cursor: hand;";
+
+  private static final String MENU_BUTTON_STYLE_HOVER =
+      "-fx-background-color: #f5f5f5; "
+      + "-fx-border-color: #b0b0b0; "
+      + "-fx-border-radius: 4; "
+      + "-fx-background-radius: 4; "
+      + "-fx-padding: 6 10; "
+      + "-fx-cursor: hand;";
+
+  private static final String MENU_BUTTON_STYLE_DISABLED =
+      "-fx-background-color: #f5f5f5; "
+      + "-fx-border-color: #e0e0e0; "
+      + "-fx-border-radius: 4; "
+      + "-fx-background-radius: 4; "
+      + "-fx-padding: 6 10; "
+      + "-fx-opacity: 0.5; "
+      + "-fx-cursor: default;";
+
   // Focus listener for auto-save when clicking elsewhere
   private final ChangeListener<Boolean> focusListener = (obs, wasFocused, isNowFocused) -> {
     if (wasFocused && !isNowFocused && isEditing) {
@@ -86,6 +112,8 @@ public class ListHeaderView extends HBox {
     nameField.setPrefColumnCount(20); // Limit width to ~20 characters
     nameField.setVisible(false);
     nameField.setManaged(false);
+    setHgrow(nameField, Priority.ALWAYS); // Also push menu button when editing
+    nameField.setMaxWidth(Double.MAX_VALUE);
 
     // Set up text field event handlers
     nameField.setOnKeyPressed(e -> {
@@ -101,62 +129,26 @@ public class ListHeaderView extends HBox {
     menuIcon.setStyle("-fx-text-fill: #606060;");
     optionsButton = new MenuButton();
     optionsButton.setGraphic(menuIcon);
-    optionsButton.setStyle(
-        "-fx-background-color: white; "
-        + "-fx-border-color: #d0d0d0; "
-        + "-fx-border-radius: 4; "
-        + "-fx-background-radius: 4; "
-        + "-fx-padding: 6 10; "
-        + "-fx-cursor: hand;"
-    );
+    optionsButton.setStyle(MENU_BUTTON_STYLE_NORMAL);
 
     // Set hover style
     optionsButton.setOnMouseEntered(e -> {
       if (!optionsButton.isDisabled()) {
-        optionsButton.setStyle(
-            "-fx-background-color: #f5f5f5; "
-            + "-fx-border-color: #b0b0b0; "
-            + "-fx-border-radius: 4; "
-            + "-fx-background-radius: 4; "
-            + "-fx-padding: 6 10; "
-            + "-fx-cursor: hand;"
-        );
+        optionsButton.setStyle(MENU_BUTTON_STYLE_HOVER);
       }
     });
     optionsButton.setOnMouseExited(e -> {
       if (!optionsButton.isDisabled()) {
-        optionsButton.setStyle(
-            "-fx-background-color: white; "
-            + "-fx-border-color: #d0d0d0; "
-            + "-fx-border-radius: 4; "
-            + "-fx-background-radius: 4; "
-            + "-fx-padding: 6 10; "
-            + "-fx-cursor: hand;"
-        );
+        optionsButton.setStyle(MENU_BUTTON_STYLE_NORMAL);
       }
     });
 
     // Update style when disabled property changes
     optionsButton.disabledProperty().addListener((obs, wasDisabled, isDisabled) -> {
       if (isDisabled) {
-        optionsButton.setStyle(
-            "-fx-background-color: #f5f5f5; "
-            + "-fx-border-color: #e0e0e0; "
-            + "-fx-border-radius: 4; "
-            + "-fx-background-radius: 4; "
-            + "-fx-padding: 6 10; "
-            + "-fx-opacity: 0.5; "
-            + "-fx-cursor: default;"
-        );
+        optionsButton.setStyle(MENU_BUTTON_STYLE_DISABLED);
       } else {
-        optionsButton.setStyle(
-            "-fx-background-color: white; "
-            + "-fx-border-color: #d0d0d0; "
-            + "-fx-border-radius: 4; "
-            + "-fx-background-radius: 4; "
-            + "-fx-padding: 6 10; "
-            + "-fx-cursor: hand;"
-        );
+        optionsButton.setStyle(MENU_BUTTON_STYLE_NORMAL);
       }
     });
 
