@@ -14,6 +14,7 @@
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ScrollPane?>
 <?import javafx.scene.control.SplitPane?>
+<?import javafx.scene.control.TextField?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Priority?>
 <?import javafx.scene.layout.StackPane?>
@@ -27,12 +28,40 @@
 
     <!-- Left sidebar (30% width) -->
     <VBox spacing="0">
+        <!-- Search bar at top -->
+        <HBox fx:id="sidebarSearchContainer" spacing="5" alignment="CENTER_LEFT"
+              style="-fx-padding: 10; -fx-background-color: #f5f5f5; -fx-border-color: #ddd; -fx-border-width: 0 0 1 0;">
+            <TextField fx:id="sidebarSearchField"
+                       promptText="Search lists..."
+                       HBox.hgrow="ALWAYS"
+                       style="-fx-background-color: white; -fx-border-color: #ccc; -fx-border-radius: 3px; -fx-background-radius: 3px; -fx-padding: 5px 10px; -fx-font-size: 14px;">
+            </TextField>
+            <Button fx:id="sidebarSearchClearButton"
+                    text="×"
+                    visible="false"
+                    style="-fx-background-color: transparent; -fx-text-fill: #666; -fx-font-size: 18px; -fx-padding: 0; -fx-min-width: 25px; -fx-min-height: 25px; -fx-cursor: hand;">
+            </Button>
+        </HBox>
+
+        <!-- Result count label -->
+        <Label fx:id="sidebarResultCountLabel"
+               visible="false"
+               style="-fx-padding: 5px 10px; -fx-text-fill: #666; -fx-font-size: 12px;">
+        </Label>
+
         <!-- Scrollable navigation area (takes remaining space) -->
         <ScrollPane fx:id="sidebarScrollPane" fitToWidth="true" VBox.vgrow="ALWAYS" focusTraversable="false" style="-fx-focus-color: transparent; -fx-faint-focus-color: transparent;">
             <VBox fx:id="sidebarPane" styleClass="sidebar" focusTraversable="false">
                 <!-- Sidebar content will be populated by MainController -->
             </VBox>
         </ScrollPane>
+
+        <!-- Empty state label (initially hidden) -->
+        <Label fx:id="sidebarEmptyStateLabel"
+               visible="false"
+               managed="false"
+               style="-fx-padding: 20px; -fx-text-fill: #999; -fx-font-size: 14px; -fx-alignment: center;">
+        </Label>
 
         <!-- Fixed button bar at bottom (will be populated by MainController) -->
         <HBox fx:id="sidebarButtonBar" spacing="8" style="-fx-padding: 8; -fx-background-color: #f8f8f8; -fx-border-color: #e0e0e0; -fx-border-width: 1 0 0 0;">
