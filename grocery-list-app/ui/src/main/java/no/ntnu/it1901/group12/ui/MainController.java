@@ -31,6 +31,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.stage.Stage;
 import no.ntnu.it1901.group12.core.model.GroceryItem;
 import no.ntnu.it1901.group12.core.model.GroceryList;
 import no.ntnu.it1901.group12.core.model.Group;
@@ -896,6 +897,11 @@ public class MainController {
 
     // Menu is enabled when list is selected
     header.setMenuDisabled(false);
+
+    // Add "Export List" menu item to More Options menu
+    MenuItem exportItem = new MenuItem("Export List");
+    exportItem.setOnAction(e -> handleExportList(list));
+    header.setOptionsMenuItems(exportItem);
 
     // Create scrollable area for items
     VBox itemsContainer = new VBox(5); // 5px spacing between items
@@ -1878,6 +1884,25 @@ public class MainController {
     }
     showErrorDialog("Error", message);
     e.printStackTrace(); // Log for debugging
+  }
+
+  /**
+   * Handles export list action from the More Options menu.
+   *
+   * @param list the grocery list to export
+   */
+  @SuppressFBWarnings(
+      value = "BC_UNCONFIRMED_CAST_OF_RETURN_VALUE",
+      justification = "instanceof check confirms the cast is safe")
+  private void handleExportList(GroceryList list) {
+    // Get owner stage safely with null checks
+    Stage ownerStage = null;
+    if (contentPane.getScene() != null && contentPane.getScene().getWindow() instanceof Stage) {
+      ownerStage = (Stage) contentPane.getScene().getWindow();
+    }
+
+    ExportListDialog dialog = new ExportListDialog(ownerStage, list);
+    dialog.showAndWait();
   }
 }
 
