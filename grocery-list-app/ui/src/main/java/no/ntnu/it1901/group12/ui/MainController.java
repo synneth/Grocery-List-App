@@ -119,6 +119,10 @@ public class MainController {
   // Track hide checked items toggle state (session-only, resets on list switch)
   private boolean hideCheckedItems = false;
 
+  // Count indicator label and visible item count for dynamic updates
+  private Label countIndicator;
+  private IntegerProperty visibleItemCount;
+
   /**
    * Initializes the controller after FXML elements have been injected.
    *
@@ -419,6 +423,12 @@ public class MainController {
     // Toggle state and refresh display when clicked
     hideCheckedItem.setOnAction(e -> {
       hideCheckedItems = !hideCheckedItems;
+
+      // Always close edit panel when toggling hide state to avoid edge cases
+      if (editPanelOpen) {
+        closeEditPanel();
+      }
+
       refreshContentArea();
     });
 
@@ -955,6 +965,16 @@ public class MainController {
     }
     this.checkedItemCount = new SimpleIntegerProperty(initialCheckedCount);
 
+    // Count visible vs total items for count indicator
+    int initialVisibleCount = 0;
+    int totalCount = list.getItems().size();
+    for (GroceryItem item : list.getItems()) {
+      if (!hideCheckedItems || !item.isChecked()) {
+        initialVisibleCount++;
+      }
+    }
+    this.visibleItemCount = new SimpleIntegerProperty(initialVisibleCount);
+
     for (GroceryItem item : list.getItems()) {
       // Get or create ViewModel for this item (cached for this list)
       GroceryItemViewModel viewModel = currentListViewModels.computeIfAbsent(
@@ -962,22 +982,37 @@ public class MainController {
           i -> new GroceryItemViewModel(i, () -> saveItemToServer(i, list))
       );
 
-      // Add listener to track checked state changes for button reactivity
+      // Create ItemRowView with ViewModel (auto-binds for live updates)
+      ItemRowView itemView = new ItemRowView(viewModel);
+
+      // Set initial visibility based on hide state
+      boolean shouldBeVisible = !hideCheckedItems || !item.isChecked();
+      itemView.setVisible(shouldBeVisible);
+      itemView.setManaged(shouldBeVisible);
+
+      // Add listener to track checked state changes
       viewModel.checkedProperty().addListener((obs, wasChecked, isChecked) -> {
+        // Update checked item count for "Clear completed" button reactivity
         if (isChecked && !wasChecked) {
           checkedItemCount.set(checkedItemCount.get() + 1);
         } else if (!isChecked && wasChecked) {
           checkedItemCount.set(checkedItemCount.get() - 1);
         }
+
+        // Update visibility when hiding is active
+        if (hideCheckedItems) {
+          boolean visible = !isChecked;
+          itemView.setVisible(visible);
+          itemView.setManaged(visible);
+
+          // Update visible count
+          if (isChecked && !wasChecked) {
+            visibleItemCount.set(visibleItemCount.get() - 1);
+          } else if (!isChecked && wasChecked) {
+            visibleItemCount.set(visibleItemCount.get() + 1);
+          }
+        }
       });
-
-      // Create ItemRowView with ViewModel (auto-binds for live updates)
-      ItemRowView itemView = new ItemRowView(viewModel);
-
-      // Set initial visibility based on hide checked state
-      boolean shouldBeVisible = !hideCheckedItems || !item.isChecked();
-      itemView.setVisible(shouldBeVisible);
-      itemView.setManaged(shouldBeVisible);
 
       // Wire click handler to open edit panel (left-click only, excluding checkbox clicks)
       itemView.setOnMouseClicked(event -> {
