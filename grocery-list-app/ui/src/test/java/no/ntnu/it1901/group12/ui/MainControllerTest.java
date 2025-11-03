@@ -1,9 +1,12 @@
 package no.ntnu.it1901.group12.ui;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -17,7 +20,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /**
- * Unit tests for MainController search filter functionality.
+ * Unit tests for MainController (search filter and hide checked items functionality).
  */
 public class MainControllerTest {
 
@@ -253,5 +256,91 @@ public class MainControllerTest {
 
     assertEquals(1, results.size());
     assertEquals("Weekly Groceries", results.get(0).getName());
+  }
+
+  // ===== Hide Checked Items Helper Method Tests =====
+
+  @Test
+  void testShouldItemBeVisible_ShowingAll_UncheckedItem() {
+    assertTrue(MainController.shouldItemBeVisible(false, false),
+        "Unchecked item should be visible when showing all");
+  }
+
+  @Test
+  void testShouldItemBeVisible_ShowingAll_CheckedItem() {
+    assertTrue(MainController.shouldItemBeVisible(false, true),
+        "Checked item should be visible when showing all");
+  }
+
+  @Test
+  void testShouldItemBeVisible_Hiding_UncheckedItem() {
+    assertTrue(MainController.shouldItemBeVisible(true, false),
+        "Unchecked item should be visible when hiding checked items");
+  }
+
+  @Test
+  void testShouldItemBeVisible_Hiding_CheckedItem() {
+    assertFalse(MainController.shouldItemBeVisible(true, true),
+        "Checked item should be hidden when hiding checked items");
+  }
+
+  @Test
+  void testCountVisibleItems_ShowingAll() {
+    List<GroceryItem> items = Arrays.asList(
+        new GroceryItem("Item 1", "1", false),
+        new GroceryItem("Item 2", "2", true),
+        new GroceryItem("Item 3", "3", false)
+    );
+
+    assertEquals(3, MainController.countVisibleItems(items, false),
+        "All 3 items should be visible when showing all");
+  }
+
+  @Test
+  void testCountVisibleItems_Hiding() {
+    List<GroceryItem> items = Arrays.asList(
+        new GroceryItem("Item 1", "1", false),
+        new GroceryItem("Item 2", "2", true),
+        new GroceryItem("Item 3", "3", false)
+    );
+
+    assertEquals(2, MainController.countVisibleItems(items, true),
+        "Only 2 unchecked items should be visible when hiding checked items");
+  }
+
+  @Test
+  void testCountVisibleItems_EmptyList() {
+    List<GroceryItem> items = Collections.emptyList();
+
+    assertEquals(0, MainController.countVisibleItems(items, false),
+        "Empty list should have 0 visible items");
+    assertEquals(0, MainController.countVisibleItems(items, true),
+        "Empty list should have 0 visible items when hiding");
+  }
+
+  @Test
+  void testCountVisibleItems_AllChecked() {
+    List<GroceryItem> items = Arrays.asList(
+        new GroceryItem("Item 1", "1", true),
+        new GroceryItem("Item 2", "2", true)
+    );
+
+    assertEquals(2, MainController.countVisibleItems(items, false),
+        "All 2 items should be visible when showing all");
+    assertEquals(0, MainController.countVisibleItems(items, true),
+        "No items should be visible when all are checked and hiding");
+  }
+
+  @Test
+  void testCountVisibleItems_AllUnchecked() {
+    List<GroceryItem> items = Arrays.asList(
+        new GroceryItem("Item 1", "1", false),
+        new GroceryItem("Item 2", "2", false)
+    );
+
+    assertEquals(2, MainController.countVisibleItems(items, false),
+        "All 2 items should be visible when showing all");
+    assertEquals(2, MainController.countVisibleItems(items, true),
+        "All 2 unchecked items should be visible when hiding");
   }
 }

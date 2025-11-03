@@ -966,13 +966,8 @@ public class MainController {
     this.checkedItemCount = new SimpleIntegerProperty(initialCheckedCount);
 
     // Count visible vs total items for count indicator
-    int initialVisibleCount = 0;
     int totalCount = list.getItems().size();
-    for (GroceryItem item : list.getItems()) {
-      if (!hideCheckedItems || !item.isChecked()) {
-        initialVisibleCount++;
-      }
-    }
+    int initialVisibleCount = countVisibleItems(list.getItems(), hideCheckedItems);
     this.visibleItemCount = new SimpleIntegerProperty(initialVisibleCount);
 
     for (GroceryItem item : list.getItems()) {
@@ -986,7 +981,7 @@ public class MainController {
       ItemRowView itemView = new ItemRowView(viewModel);
 
       // Set initial visibility based on hide state
-      boolean shouldBeVisible = !hideCheckedItems || !item.isChecked();
+      boolean shouldBeVisible = shouldItemBeVisible(hideCheckedItems, item.isChecked());
       itemView.setVisible(shouldBeVisible);
       itemView.setManaged(shouldBeVisible);
 
@@ -1001,7 +996,7 @@ public class MainController {
 
         // Update visibility when hiding is active
         if (hideCheckedItems) {
-          boolean visible = !isChecked;
+          boolean visible = shouldItemBeVisible(true, isChecked);
           itemView.setVisible(visible);
           itemView.setManaged(visible);
 
@@ -1806,6 +1801,32 @@ public class MainController {
     } catch (IOException | InterruptedException | HttpException e) {
       return new ArrayList<>();
     }
+  }
+
+  // ===== Hide Checked Items Helper Methods =====
+
+  /**
+   * Determines if an item should be visible based on hide state and checked status.
+   *
+   * @param hideChecked whether checked items should be hidden
+   * @param itemChecked whether the item is checked
+   * @return true if item should be visible, false otherwise
+   */
+  static boolean shouldItemBeVisible(boolean hideChecked, boolean itemChecked) {
+    return !hideChecked || !itemChecked;
+  }
+
+  /**
+   * Counts how many items would be visible given the hide state.
+   *
+   * @param items the list of items
+   * @param hideChecked whether checked items should be hidden
+   * @return the number of visible items
+   */
+  static int countVisibleItems(List<GroceryItem> items, boolean hideChecked) {
+    return (int) items.stream()
+        .filter(item -> shouldItemBeVisible(hideChecked, item.isChecked()))
+        .count();
   }
 
   // ===== REST API Error Handling =====
