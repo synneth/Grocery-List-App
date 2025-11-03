@@ -2,12 +2,14 @@ package no.ntnu.it1901.group12.ui;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import javafx.application.Platform;
 import javafx.beans.property.IntegerProperty;
 import javafx.beans.property.SimpleIntegerProperty;
@@ -62,6 +64,18 @@ public class MainController {
   @FXML
   private ScrollPane sidebarScrollPane;
 
+  @FXML
+  private TextField sidebarSearchField;
+
+  @FXML
+  private Button sidebarSearchClearButton;
+
+  @FXML
+  private Label sidebarResultCountLabel;
+
+  @FXML
+  private Label sidebarEmptyStateLabel;
+
   private RestApiClient apiClient;
 
   // Track currently selected list ID for UI state
@@ -97,6 +111,11 @@ public class MainController {
   // Search result indicator label
   private Label searchResultLabel;
 
+  // Sidebar search state
+  private boolean isSearchActive = false;
+  private List<GroceryList> allListsCache = new ArrayList<>();
+  private List<Group> allGroupsCache = new ArrayList<>();
+
   /**
    * Initializes the controller after FXML elements have been injected.
    *
@@ -110,6 +129,7 @@ public class MainController {
 
     // Setup UI components
     setupSidebarButtons();
+    setupSidebarSearch();
     setupEditPanel();
 
     // Allow clicking empty space to end inline editing
@@ -159,6 +179,131 @@ public class MainController {
     newListButton.setMaxWidth(Double.MAX_VALUE);
 
     sidebarButtonBar.getChildren().addAll(newGroupButton, newListButton);
+  }
+
+  /**
+   * Sets up the sidebar search functionality with real-time filtering.
+   */
+  private void setupSidebarSearch() {
+    // Listen to text changes for real-time filtering
+    sidebarSearchField.textProperty().addListener((observable, oldValue, newValue) -> {
+      onSidebarSearchChanged(newValue);
+    });
+
+    // Show/hide clear button based on text content
+    sidebarSearchField.textProperty().addListener((observable, oldValue, newValue) -> {
+      sidebarSearchClearButton.setVisible(newValue != null && !newValue.isEmpty());
+    });
+  }
+
+  /**
+   * Handles sidebar search query changes and filters the list view.
+   */
+  private void onSidebarSearchChanged(String query) {
+    if (query == null || query.trim().isEmpty()) {
+      clearSidebarSearch();
+      return;
+    }
+
+    isSearchActive = true;
+    String lowerQuery = query.toLowerCase().trim();
+
+    // Filter lists by name (case-insensitive, partial match, alphabetically sorted)
+    List<GroceryList> matchingLists = allListsCache.stream()
+        .filter(list -> list.getName().toLowerCase().contains(lowerQuery))
+        .sorted(Comparator.comparing(GroceryList::getName))
+        .collect(Collectors.toList());
+
+    displaySidebarSearchResults(matchingLists);
+  }
+
+  /**
+   * Displays filtered list results in a flattened view with parent group labels.
+   */
+  private void displaySidebarSearchResults(List<GroceryList> matchingLists) {
+    sidebarPane.getChildren().clear();
+    listViewMap.clear();
+
+    if (matchingLists.isEmpty()) {
+      // Show empty state
+      sidebarResultCountLabel.setVisible(false);
+      sidebarEmptyStateLabel.setText(
+          "No lists found matching \"" + sidebarSearchField.getText() + "\"");
+      sidebarEmptyStateLabel.setVisible(true);
+      sidebarEmptyStateLabel.setManaged(true);
+    } else {
+      // Show results with count
+      sidebarResultCountLabel.setText("Results (" + matchingLists.size() + "):");
+      sidebarResultCountLabel.setVisible(true);
+      sidebarEmptyStateLabel.setVisible(false);
+      sidebarEmptyStateLabel.setManaged(false);
+
+      // Add lists with group information
+      for (GroceryList list : matchingLists) {
+        String parentGroupName = findParentGroupName(list);
+
+        // Create display name with parent group if applicable
+        String displayName = list.getName();
+        if (parentGroupName != null) {
+          displayName = list.getName() + " (in \"" + parentGroupName + "\")";
+        }
+
+        // Create ListItemView with display name
+        ListItemView listView = new ListItemView(displayName, list.getItemCount());
+
+        // Set up handlers (same as createListItemView)
+        listView.setOnMouseClicked(event -> {
+          if (event.getButton() == javafx.scene.input.MouseButton.PRIMARY) {
+            handleListSelection(list);
+          }
+        });
+        listView.setOnRename((oldName, newName) -> handleListRename(list, listView, oldName, newName));
+        listView.setContextMenuHandler(view -> buildListContextMenu(list, view));
+
+        sidebarPane.getChildren().add(listView);
+        listViewMap.put(listView, list);
+      }
+
+      // Update selection highlighting
+      updateSelectionHighlight();
+    }
+  }
+
+  /**
+   * Finds the name of the group containing the given list.
+   */
+  private String findParentGroupName(GroceryList list) {
+    for (Group group : allGroupsCache) {
+      for (GroceryList groupList : group.getLists()) {
+        if (groupList.getName().equals(list.getName())) {
+          return group.getName();
+        }
+      }
+    }
+    return null;
+  }
+
+  /**
+   * Handles the clear button click - restores original view.
+   */
+  @FXML
+  private void onClearSidebarSearch() {
+    sidebarSearchField.clear();
+  }
+
+  /**
+   * Clears the search and restores the original grouped view.
+   */
+  private void clearSidebarSearch() {
+    isSearchActive = false;
+
+    // Hide search-related UI elements
+    sidebarResultCountLabel.setVisible(false);
+    sidebarEmptyStateLabel.setVisible(false);
+    sidebarEmptyStateLabel.setManaged(false);
+
+    // Restore original grouped view
+    loadSidebar();
   }
 
   /**
@@ -231,6 +376,9 @@ public class MainController {
    * Handles "New List" button click - creates a new ungrouped list.
    */
   private void handleNewList() {
+    // Clear search to ensure new list is visible and inline edit triggers
+    sidebarSearchField.clear();
+
     try {
       String name = generateUntitledListName();
       ListDto newListDto = apiClient.createList(name);
@@ -249,6 +397,9 @@ public class MainController {
    * Handles "New Group" button click - creates a new group.
    */
   private void handleNewGroup() {
+    // Clear search to ensure new group is visible and inline edit triggers
+    sidebarSearchField.clear();
+
     try {
       String name = generateUntitledGroupName();
       GroupDto newGroupDto = apiClient.createGroup(name);
@@ -411,9 +562,23 @@ public class MainController {
 
       // Convert DTOs to domain models (preserve insertion order from server)
       Map<String, GroceryList> listsByName = new HashMap<>();
+      allListsCache.clear();
       for (ListDto dto : allListDtos) {
         GroceryList list = dto.toDomain();
         listsByName.put(list.getName(), list);
+        allListsCache.add(list);
+      }
+
+      // Cache groups
+      allGroupsCache.clear();
+      for (GroupDto dto : allGroupDtos) {
+        allGroupsCache.add(dto.toDomain());
+      }
+
+      // If search is active, re-apply filter
+      if (isSearchActive) {
+        onSidebarSearchChanged(sidebarSearchField.getText());
+        return;
       }
 
       // First, add all groups (iterate DTOs directly to preserve server order)
@@ -1424,6 +1589,9 @@ public class MainController {
    * Handles creating a new list within a group.
    */
   private void handleNewListInGroup(Group group) {
+    // Clear search to ensure new list is visible and inline edit triggers
+    sidebarSearchField.clear();
+
     try {
       String name = generateUntitledListName();
       ListDto newListDto = apiClient.createList(name);
