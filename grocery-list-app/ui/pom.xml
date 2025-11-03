@@ -154,6 +154,7 @@
                     <excludes>
                         <!-- Exclude UI view components (hard to test, not business logic) -->
                         <exclude>**/components/*View.class</exclude>
+                        <exclude>**/ExportListDialog.class</exclude>
                         <!-- Exclude application entry points -->
                         <exclude>**/App.class</exclude>
                         <exclude>**/MainController.class</exclude>
