@@ -218,6 +218,18 @@ public class ListItemView extends HBox {
   }
 
   /**
+   * Sets the name to use when entering edit mode (may differ from display name).
+   *
+   * <p>This is useful when the display name includes additional context
+   * (e.g., "List Name (in "Group")") but only the actual name should be editable.
+   *
+   * @param editName the name to populate the edit field with
+   */
+  public void setEditName(String editName) {
+    this.currentName = editName;
+  }
+
+  /**
    * Updates the displayed name (called by controller after successful rename).
    *
    * @param newName the new name to display

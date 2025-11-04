@@ -251,13 +251,17 @@ public class MainController {
         // Create ListItemView with display name
         ListItemView listView = new ListItemView(displayName, list.getItemCount());
 
+        // Set actual list name for editing (without group suffix)
+        listView.setEditName(list.getName());
+
         // Set up handlers (same as createListItemView)
         listView.setOnMouseClicked(event -> {
           if (event.getButton() == javafx.scene.input.MouseButton.PRIMARY) {
             handleListSelection(list);
           }
         });
-        listView.setOnRename((oldName, newName) -> handleListRename(list, listView, oldName, newName));
+        // Use actual list name (not display name) for rename to avoid URI encoding issues
+        listView.setOnRename((oldName, newName) -> handleListRename(list, listView, list.getName(), newName));
         listView.setContextMenuHandler(view -> buildListContextMenu(list, view));
 
         sidebarPane.getChildren().add(listView);
