@@ -1,3 +1,11 @@
+/* ===== AI-GENERATED START ===== */
+/*
+  styles.css - Application-wide CSS styles
+
+  This stylesheet was created through iterative collaboration with Claude Code,
+  defining reusable style classes for search components and other UI elements.
+*/
+
 /* Item Search Field Styles */
 
 .item-search-field {
@@ -37,3 +45,37 @@
     -fx-text-fill: #303030;
     -fx-background-color: #f0f0f0;
 }
+
+/* Sidebar Search Field Styles */
+
+.sidebar-search-field {
+    -fx-font-size: 14px;
+    -fx-background-color: white;
+    -fx-border-color: #ccc;
+    -fx-border-radius: 3;
+    -fx-background-radius: 3;
+    -fx-padding: 5 10;
+    -fx-prompt-text-fill: #999;
+}
+
+.sidebar-search-field:focused {
+    -fx-border-color: #999;
+}
+
+/* Sidebar Search Clear Button Styles */
+
+.sidebar-search-clear-btn {
+    -fx-font-size: 18px;
+    -fx-text-fill: #666;
+    -fx-cursor: hand;
+    -fx-padding: 0;
+    -fx-min-width: 25px;
+    -fx-min-height: 25px;
+    -fx-background-color: transparent;
+}
+
+.sidebar-search-clear-btn:hover {
+    -fx-text-fill: #303030;
+}
+
+/* ===== AI-GENERATED END ===== */
