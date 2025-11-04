@@ -1,21 +1,26 @@
 package no.ntnu.it1901.group12.ui;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.util.ArrayList;
-import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
+import java.util.Map;
 import javafx.embed.swing.JFXPanel;
+import no.ntnu.it1901.group12.core.model.GroceryItem;
+import no.ntnu.it1901.group12.ui.components.ItemRowView;
+import no.ntnu.it1901.group12.ui.viewmodel.GroceryItemViewModel;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /**
- * Unit tests for MainController search functionality.
+ * Unit tests for MainController search filter functionality.
  */
 public class MainControllerTest {
+
+  private MainController controller;
+  private Map<ItemRowView, GroceryItem> testItemViewsMap;
 
   @BeforeAll
   public static void initJavaFx() {
@@ -23,55 +28,138 @@ public class MainControllerTest {
     new JFXPanel();
   }
 
-  @Test
-  public void testCaseInsensitiveSearch() {
-    // Test that search matching is case-insensitive
-    String itemName = "Milk";
-    String searchTerm = "mil";
+  @BeforeEach
+  public void setUp() {
+    controller = new MainController();
 
-    String normalizedItem = itemName.toLowerCase(Locale.ROOT);
-    String normalizedSearch = searchTerm.toLowerCase(Locale.ROOT);
+    // Create test data: GroceryItems with ItemRowViews
+    testItemViewsMap = new HashMap<>();
 
-    assertTrue(normalizedItem.contains(normalizedSearch));
+    GroceryItem milk = new GroceryItem("Milk", "2 liters");
+    GroceryItem bread = new GroceryItem("Whole Wheat Bread", "1 loaf");
+    GroceryItem apples = new GroceryItem("Apples", "5");
+    GroceryItem cheese = new GroceryItem("Cheddar Cheese", "200g");
+    GroceryItem eggs = new GroceryItem("Eggs", "12");
+
+    // Create ItemRowViews for each item (using no-op save callback)
+    testItemViewsMap.put(
+        new ItemRowView(new GroceryItemViewModel(milk, () -> {})), milk);
+    testItemViewsMap.put(
+        new ItemRowView(new GroceryItemViewModel(bread, () -> {})), bread);
+    testItemViewsMap.put(
+        new ItemRowView(new GroceryItemViewModel(apples, () -> {})), apples);
+    testItemViewsMap.put(
+        new ItemRowView(new GroceryItemViewModel(cheese, () -> {})), cheese);
+    testItemViewsMap.put(
+        new ItemRowView(new GroceryItemViewModel(eggs, () -> {})), eggs);
   }
 
   @Test
-  public void testPartialMatching() {
-    // Test that partial strings match item names
-    String itemName = "Whole Wheat Bread";
-    String searchTerm = "wheat";
+  public void testFilterAndSortItems_caseInsensitiveMatching() {
+    // Test that search is case-insensitive
+    List<Map.Entry<ItemRowView, GroceryItem>> results =
+        controller.filterAndSortItems(testItemViewsMap, "MILK");
 
-    String normalizedItem = itemName.toLowerCase(Locale.ROOT);
-    String normalizedSearch = searchTerm.toLowerCase(Locale.ROOT);
-
-    assertTrue(normalizedItem.contains(normalizedSearch));
+    assertEquals(1, results.size());
+    assertEquals("Milk", results.get(0).getValue().getName());
   }
 
   @Test
-  public void testNoMatchReturnsEmpty() {
-    // Test that non-matching search terms don't match
-    String itemName = "Apple";
-    String searchTerm = "banana";
+  public void testFilterAndSortItems_partialMatching() {
+    // Test that partial matches work
+    List<Map.Entry<ItemRowView, GroceryItem>> results =
+        controller.filterAndSortItems(testItemViewsMap, "cheese");
 
-    String normalizedItem = itemName.toLowerCase(Locale.ROOT);
-    String normalizedSearch = searchTerm.toLowerCase(Locale.ROOT);
-
-    assertFalse(normalizedItem.contains(normalizedSearch));
+    assertEquals(1, results.size());
+    assertEquals("Cheddar Cheese", results.get(0).getValue().getName());
   }
 
   @Test
-  public void testAlphabeticalSorting() {
-    // Test that items are sorted alphabetically A-Z
-    List<String> items = new ArrayList<>(Arrays.asList(
-        "Zebra Cakes",
-        "Apple Juice",
-        "Milk"
-    ));
+  public void testFilterAndSortItems_multipleMatches() {
+    // Test that multiple items can match and are sorted alphabetically
+    List<Map.Entry<ItemRowView, GroceryItem>> results =
+        controller.filterAndSortItems(testItemViewsMap, "e");
 
-    items.sort(String::compareToIgnoreCase);
+    // Should match: Apples, Cheddar Cheese, Eggs, Whole Wheat Bread (all contain 'e')
+    assertEquals(4, results.size());
 
-    assertEquals("Apple Juice", items.get(0));
-    assertEquals("Milk", items.get(1));
-    assertEquals("Zebra Cakes", items.get(2));
+    // Results should be sorted alphabetically
+    assertEquals("Apples", results.get(0).getValue().getName());
+    assertEquals("Cheddar Cheese", results.get(1).getValue().getName());
+    assertEquals("Eggs", results.get(2).getValue().getName());
+    assertEquals("Whole Wheat Bread", results.get(3).getValue().getName());
+  }
+
+  @Test
+  public void testFilterAndSortItems_noMatches() {
+    // Test that non-matching search returns empty list
+    List<Map.Entry<ItemRowView, GroceryItem>> results =
+        controller.filterAndSortItems(testItemViewsMap, "xyz");
+
+    assertEquals(0, results.size());
+  }
+
+  @Test
+  public void testFilterAndSortItems_emptySearchTerm() {
+    // Test that empty search term returns all items, sorted
+    List<Map.Entry<ItemRowView, GroceryItem>> results =
+        controller.filterAndSortItems(testItemViewsMap, "");
+
+    assertEquals(5, results.size());
+
+    // All items should be returned in alphabetical order
+    assertEquals("Apples", results.get(0).getValue().getName());
+    assertEquals("Cheddar Cheese", results.get(1).getValue().getName());
+    assertEquals("Eggs", results.get(2).getValue().getName());
+    assertEquals("Milk", results.get(3).getValue().getName());
+    assertEquals("Whole Wheat Bread", results.get(4).getValue().getName());
+  }
+
+  @Test
+  public void testFilterAndSortItems_alphabeticalSorting() {
+    // Test that results are properly sorted A-Z
+    GroceryItem zebra = new GroceryItem("Zebra Cakes", "1 box");
+    GroceryItem apple = new GroceryItem("Apple Juice", "1L");
+    GroceryItem banana = new GroceryItem("Bananas", "6");
+
+    Map<ItemRowView, GroceryItem> sortTestMap = new HashMap<>();
+    sortTestMap.put(new ItemRowView(new GroceryItemViewModel(zebra, () -> {})), zebra);
+    sortTestMap.put(new ItemRowView(new GroceryItemViewModel(apple, () -> {})), apple);
+    sortTestMap.put(new ItemRowView(new GroceryItemViewModel(banana, () -> {})), banana);
+
+    List<Map.Entry<ItemRowView, GroceryItem>> results =
+        controller.filterAndSortItems(sortTestMap, "a");
+
+    // All three items contain 'a'
+    assertEquals(3, results.size());
+
+    // Should be sorted alphabetically
+    assertEquals("Apple Juice", results.get(0).getValue().getName());
+    assertEquals("Bananas", results.get(1).getValue().getName());
+    assertEquals("Zebra Cakes", results.get(2).getValue().getName());
+  }
+
+  @Test
+  public void testFilterAndSortItems_whitespaceInSearch() {
+    // Test that whitespace is handled correctly
+    List<Map.Entry<ItemRowView, GroceryItem>> results =
+        controller.filterAndSortItems(testItemViewsMap, "  wheat  ");
+
+    assertEquals(1, results.size());
+    assertEquals("Whole Wheat Bread", results.get(0).getValue().getName());
+  }
+
+  @Test
+  public void testFilterAndSortItems_specialCharacters() {
+    // Test that items with special characters can be searched
+    GroceryItem special = new GroceryItem("Salt & Pepper", "1 set");
+    Map<ItemRowView, GroceryItem> specialMap = new HashMap<>();
+    specialMap.put(new ItemRowView(new GroceryItemViewModel(special, () -> {})), special);
+
+    List<Map.Entry<ItemRowView, GroceryItem>> results =
+        controller.filterAndSortItems(specialMap, "&");
+
+    assertEquals(1, results.size());
+    assertEquals("Salt & Pepper", results.get(0).getValue().getName());
   }
 }

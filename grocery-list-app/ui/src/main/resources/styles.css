@@ -1,0 +1,39 @@
+/* Item Search Field Styles */
+
+.item-search-field {
+    -fx-font-size: 13px;
+    -fx-background-color: white;
+    -fx-border-color: #d0d0d0;
+    -fx-border-radius: 4;
+    -fx-background-radius: 4;
+    -fx-padding: 6 10;
+    -fx-prompt-text-fill: #a0a0a0;
+}
+
+.item-search-field:focused {
+    -fx-border-color: #909090;
+}
+
+.item-search-field:disabled {
+    -fx-background-color: #f8f8f8;
+    -fx-border-color: #e0e0e0;
+    -fx-prompt-text-fill: #c0c0c0;
+    -fx-opacity: 1.0;
+}
+
+/* Item Search Clear Button Styles */
+
+.item-search-clear-btn {
+    -fx-font-size: 20px;
+    -fx-font-weight: normal;
+    -fx-text-fill: #909090;
+    -fx-cursor: hand;
+    -fx-padding: 2 6;
+    -fx-background-color: transparent;
+    -fx-background-radius: 3;
+}
+
+.item-search-clear-btn:hover {
+    -fx-text-fill: #303030;
+    -fx-background-color: #f0f0f0;
+}

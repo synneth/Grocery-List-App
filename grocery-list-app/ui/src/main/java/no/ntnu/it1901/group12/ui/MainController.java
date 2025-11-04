@@ -591,103 +591,13 @@ public class MainController {
     // Create search text field
     itemSearchField = new TextField();
     itemSearchField.setPromptText("Search items...");
-    itemSearchField.setStyle(
-        "-fx-font-size: 13px; "
-        + "-fx-background-color: white; "
-        + "-fx-border-color: #d0d0d0; "
-        + "-fx-border-radius: 4; "
-        + "-fx-background-radius: 4; "
-        + "-fx-padding: 6 10; "
-        + "-fx-prompt-text-fill: #a0a0a0;"
-    );
-
-    // Add focus styling for better UX
-    itemSearchField.focusedProperty().addListener((obs, wasFocused, isNowFocused) -> {
-      if (itemSearchField.isDisabled()) {
-        return; // Don't apply focus styles when disabled
-      }
-      if (isNowFocused) {
-        itemSearchField.setStyle(
-            "-fx-font-size: 13px; "
-            + "-fx-background-color: white; "
-            + "-fx-border-color: #909090; "
-            + "-fx-border-radius: 4; "
-            + "-fx-background-radius: 4; "
-            + "-fx-padding: 6 10; "
-            + "-fx-prompt-text-fill: #a0a0a0;"
-        );
-      } else {
-        itemSearchField.setStyle(
-            "-fx-font-size: 13px; "
-            + "-fx-background-color: white; "
-            + "-fx-border-color: #d0d0d0; "
-            + "-fx-border-radius: 4; "
-            + "-fx-background-radius: 4; "
-            + "-fx-padding: 6 10; "
-            + "-fx-prompt-text-fill: #a0a0a0;"
-        );
-      }
-    });
-
-    // Add disabled styling
-    itemSearchField.disabledProperty().addListener((obs, wasDisabled, isDisabled) -> {
-      if (isDisabled) {
-        itemSearchField.setStyle(
-            "-fx-font-size: 13px; "
-            + "-fx-background-color: #f8f8f8; "
-            + "-fx-border-color: #e0e0e0; "
-            + "-fx-border-radius: 4; "
-            + "-fx-background-radius: 4; "
-            + "-fx-padding: 6 10; "
-            + "-fx-prompt-text-fill: #c0c0c0; "
-            + "-fx-opacity: 1.0;"
-        );
-      } else {
-        itemSearchField.setStyle(
-            "-fx-font-size: 13px; "
-            + "-fx-background-color: white; "
-            + "-fx-border-color: #d0d0d0; "
-            + "-fx-border-radius: 4; "
-            + "-fx-background-radius: 4; "
-            + "-fx-padding: 6 10; "
-            + "-fx-prompt-text-fill: #a0a0a0;"
-        );
-      }
-    });
+    itemSearchField.getStyleClass().add("item-search-field");
 
     HBox.setHgrow(itemSearchField, Priority.ALWAYS);
 
     // Create clear button (×)
     Label clearIcon = new Label("×");
-    clearIcon.setStyle(
-        "-fx-font-size: 20px; "
-        + "-fx-font-weight: normal; "
-        + "-fx-text-fill: #909090; "
-        + "-fx-cursor: hand; "
-        + "-fx-padding: 2 6; "
-        + "-fx-background-color: transparent; "
-        + "-fx-background-radius: 3;"
-    );
-
-    // Clear button hover effect
-    clearIcon.setOnMouseEntered(e -> clearIcon.setStyle(
-        "-fx-font-size: 20px; "
-        + "-fx-font-weight: normal; "
-        + "-fx-text-fill: #303030; "
-        + "-fx-cursor: hand; "
-        + "-fx-padding: 2 6; "
-        + "-fx-background-color: #f0f0f0; "
-        + "-fx-background-radius: 3;"
-    ));
-    clearIcon.setOnMouseExited(e -> clearIcon.setStyle(
-        "-fx-font-size: 20px; "
-        + "-fx-font-weight: normal; "
-        + "-fx-text-fill: #909090; "
-        + "-fx-cursor: hand; "
-        + "-fx-padding: 2 6; "
-        + "-fx-background-color: transparent; "
-        + "-fx-background-radius: 3;"
-    ));
+    clearIcon.getStyleClass().add("item-search-clear-btn");
 
     // Clear button click handler
     clearIcon.setOnMouseClicked(e -> {
@@ -725,17 +635,53 @@ public class MainController {
     HBox.setHgrow(contentContainer, Priority.ALWAYS); // Content expands to fill available space
 
     // Add list header
-    ListHeaderView header = new ListHeaderView(list.getName());
-    header.setOnRename((oldName, newName) -> handleListHeaderRename(list, header, oldName, newName));
-
-    // Menu is enabled when list is selected
-    header.setMenuDisabled(false);
+    ListHeaderView header = createListHeader(list);
 
     // Create item search field
     HBox searchField = createItemSearchField();
     itemSearchField.setDisable(false); // Enable when list is selected
 
     // Create search result indicator label
+    createSearchResultLabel();
+
+    // Create scrollable area for items
+    VBox itemsContainer = new VBox(5); // 5px spacing between items
+    itemsContainer.setPadding(new Insets(0, 16, 0, 16)); // 16px horizontal padding to align with header
+
+    // Build item views and setup search
+    Map<ItemRowView, GroceryItem> itemViewsMap = buildItemViews(list, itemsContainer);
+    List<ItemRowView> itemViewsInOrder = new ArrayList<>(itemViewsMap.keySet());
+    setupItemSearchListeners(itemsContainer, itemViewsMap, itemViewsInOrder);
+
+    // Create scroll pane for items
+    ScrollPane scrollPane = createItemScrollPane(itemsContainer);
+
+    // Create button bar
+    HBox buttonBar = createButtonBar(list);
+
+    contentContainer.getChildren().addAll(header, searchField, searchResultLabel, scrollPane, buttonBar);
+
+    // Add content container to main layout
+    mainLayout.getChildren().add(contentContainer);
+
+    // Add main layout to contentPane
+    contentPane.getChildren().add(mainLayout);
+  }
+
+  /**
+   * Creates the list header for the content area.
+   */
+  private ListHeaderView createListHeader(GroceryList list) {
+    ListHeaderView header = new ListHeaderView(list.getName());
+    header.setOnRename((oldName, newName) -> handleListHeaderRename(list, header, oldName, newName));
+    header.setMenuDisabled(false); // Menu is enabled when list is selected
+    return header;
+  }
+
+  /**
+   * Creates and configures the search result indicator label.
+   */
+  private void createSearchResultLabel() {
     searchResultLabel = new Label();
     searchResultLabel.setStyle(
         "-fx-font-size: 12px; "
@@ -746,10 +692,17 @@ public class MainController {
     );
     searchResultLabel.setVisible(false); // Hidden by default
     searchResultLabel.setManaged(false); // Don't take up space when hidden
+  }
 
-    // Create scrollable area for items
-    VBox itemsContainer = new VBox(5); // 5px spacing between items
-    itemsContainer.setPadding(new Insets(0, 16, 0, 16)); // 16px horizontal padding to align with header
+  /**
+   * Builds item views for all items in the list and adds them to the container.
+   *
+   * @param list the list containing items to display
+   * @param itemsContainer the container to add item views to
+   * @return map of ItemRowView to GroceryItem for filtering
+   */
+  private Map<ItemRowView, GroceryItem> buildItemViews(GroceryList list, VBox itemsContainer) {
+    Map<ItemRowView, GroceryItem> itemViewsMap = new HashMap<>();
 
     // Initialize checked item count for reactive button state
     int initialCheckedCount = 0;
@@ -759,10 +712,6 @@ public class MainController {
       }
     }
     this.checkedItemCount = new SimpleIntegerProperty(initialCheckedCount);
-
-    // Build item views map for filtering and preserve insertion order
-    Map<ItemRowView, GroceryItem> itemViewsMap = new HashMap<>();
-    List<ItemRowView> itemViewsInOrder = new ArrayList<>();
 
     for (GroceryItem item : list.getItems()) {
       // Get or create ViewModel for this item (cached for this list)
@@ -802,74 +751,124 @@ public class MainController {
 
       itemsContainer.getChildren().add(itemView);
       itemViewsMap.put(itemView, item);
-      itemViewsInOrder.add(itemView); // Preserve insertion order for restoring later
     }
 
-    // Add real-time filtering listener to search field
+    return itemViewsMap;
+  }
+
+  /**
+   * Sets up real-time search filtering listeners on the item search field.
+   *
+   * @param itemsContainer the container holding item views
+   * @param itemViewsMap map of item views to their corresponding items
+   * @param itemViewsInOrder original insertion order of item views
+   */
+  private void setupItemSearchListeners(VBox itemsContainer,
+      Map<ItemRowView, GroceryItem> itemViewsMap, List<ItemRowView> itemViewsInOrder) {
     itemSearchField.textProperty().addListener((obs, oldText, newText) -> {
-      String searchTerm = (newText == null) ? "" : newText.trim().toLowerCase(Locale.ROOT);
+      String searchTerm = (newText == null) ? "" : newText.trim();
       int totalItems = itemViewsMap.size();
 
       if (searchTerm.isEmpty()) {
         // No search term - restore all items in original insertion order, hide result label
-        itemsContainer.getChildren().clear();
-        for (ItemRowView itemView : itemViewsInOrder) {
-          itemView.setVisible(true);
-          itemView.setManaged(true);
-          itemsContainer.getChildren().add(itemView);
-        }
+        restoreAllItems(itemsContainer, itemViewsInOrder);
         searchResultLabel.setVisible(false);
         searchResultLabel.setManaged(false);
       } else {
-        // Filter and sort items by search term (case-insensitive partial match)
-        List<Map.Entry<ItemRowView, GroceryItem>> matchingEntries = new ArrayList<>();
-
-        for (Map.Entry<ItemRowView, GroceryItem> entry : itemViewsMap.entrySet()) {
-          GroceryItem item = entry.getValue();
-          if (item.getName().toLowerCase(Locale.ROOT).contains(searchTerm)) {
-            matchingEntries.add(entry);
-          }
-        }
-
-        // Sort matching items alphabetically (A-Z)
-        matchingEntries.sort((e1, e2) ->
-            e1.getValue().getName().compareToIgnoreCase(e2.getValue().getName()));
-
-        // Hide all items first
-        for (ItemRowView itemView : itemViewsMap.keySet()) {
-          itemView.setVisible(false);
-          itemView.setManaged(false);
-        }
-
-        // Reorder and show matching items
-        itemsContainer.getChildren().clear();
-        for (Map.Entry<ItemRowView, GroceryItem> entry : matchingEntries) {
-          ItemRowView itemView = entry.getKey();
-          itemView.setVisible(true);
-          itemView.setManaged(true);
-          itemsContainer.getChildren().add(itemView);
-        }
-
-        // Update result label
-        int matchCount = matchingEntries.size();
-        if (matchCount == 0) {
-          searchResultLabel.setText("No items found matching '" + newText.trim() + "'");
-        } else {
-          searchResultLabel.setText("Showing " + matchCount + " of " + totalItems + " items");
-        }
-        searchResultLabel.setVisible(true);
-        searchResultLabel.setManaged(true);
+        // Filter and display matching items
+        List<Map.Entry<ItemRowView, GroceryItem>> matchingEntries =
+            filterAndSortItems(itemViewsMap, searchTerm);
+        displayFilteredItems(itemsContainer, itemViewsMap, matchingEntries, searchTerm, totalItems);
       }
     });
+  }
 
+  /**
+   * Filters items by search term (case-insensitive partial match) and sorts alphabetically.
+   *
+   * @param itemViewsMap map of item views to their corresponding items
+   * @param searchTerm the search term to filter by
+   * @return list of matching entries sorted alphabetically
+   */
+  List<Map.Entry<ItemRowView, GroceryItem>> filterAndSortItems(
+      Map<ItemRowView, GroceryItem> itemViewsMap, String searchTerm) {
+    String normalizedSearch = searchTerm.trim().toLowerCase(Locale.ROOT);
+    List<Map.Entry<ItemRowView, GroceryItem>> matchingEntries = new ArrayList<>();
+
+    for (Map.Entry<ItemRowView, GroceryItem> entry : itemViewsMap.entrySet()) {
+      GroceryItem item = entry.getValue();
+      if (item.getName().toLowerCase(Locale.ROOT).contains(normalizedSearch)) {
+        matchingEntries.add(entry);
+      }
+    }
+
+    // Sort matching items alphabetically (A-Z)
+    matchingEntries.sort((e1, e2) ->
+        e1.getValue().getName().compareToIgnoreCase(e2.getValue().getName()));
+
+    return matchingEntries;
+  }
+
+  /**
+   * Restores all items to the container in their original insertion order.
+   */
+  private void restoreAllItems(VBox itemsContainer, List<ItemRowView> itemViewsInOrder) {
+    itemsContainer.getChildren().clear();
+    for (ItemRowView itemView : itemViewsInOrder) {
+      itemView.setVisible(true);
+      itemView.setManaged(true);
+      itemsContainer.getChildren().add(itemView);
+    }
+  }
+
+  /**
+   * Displays filtered items and updates the result label.
+   */
+  private void displayFilteredItems(VBox itemsContainer, Map<ItemRowView, GroceryItem> itemViewsMap,
+      List<Map.Entry<ItemRowView, GroceryItem>> matchingEntries, String searchTerm, int totalItems) {
+    // Hide all items first
+    for (ItemRowView itemView : itemViewsMap.keySet()) {
+      itemView.setVisible(false);
+      itemView.setManaged(false);
+    }
+
+    // Reorder and show matching items
+    itemsContainer.getChildren().clear();
+    for (Map.Entry<ItemRowView, GroceryItem> entry : matchingEntries) {
+      ItemRowView itemView = entry.getKey();
+      itemView.setVisible(true);
+      itemView.setManaged(true);
+      itemsContainer.getChildren().add(itemView);
+    }
+
+    // Update result label
+    int matchCount = matchingEntries.size();
+    if (matchCount == 0) {
+      searchResultLabel.setText("No items found matching '" + searchTerm.trim() + "'");
+    } else {
+      searchResultLabel.setText("Showing " + matchCount + " of " + totalItems + " items");
+    }
+    searchResultLabel.setVisible(true);
+    searchResultLabel.setManaged(true);
+  }
+
+  /**
+   * Creates the scroll pane for displaying items.
+   */
+  private ScrollPane createItemScrollPane(VBox itemsContainer) {
     ScrollPane scrollPane = new ScrollPane(itemsContainer);
     scrollPane.setFitToWidth(true);
     scrollPane.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
     scrollPane.setFocusTraversable(false); // Prevent focus border on empty scroll area
     scrollPane.setStyle("-fx-background-color: transparent; -fx-border-color: transparent;"); // Remove default border
     VBox.setVgrow(scrollPane, Priority.ALWAYS); // Let scrollPane expand to fill available space
+    return scrollPane;
+  }
 
-    // Create button bar with "Add item" and "Clear completed" buttons
+  /**
+   * Creates the button bar with "Add item" and "Clear completed" buttons.
+   */
+  private HBox createButtonBar(GroceryList list) {
     Button addItemButton = createActionButton(
         FontAwesomeIcons.CIRCLE_PLUS,
         "Add item",
@@ -916,13 +915,7 @@ public class MainController {
     addItemButton.setMaxWidth(Double.MAX_VALUE);
     clearCompletedButton.setMaxWidth(Double.MAX_VALUE);
 
-    contentContainer.getChildren().addAll(header, searchField, searchResultLabel, scrollPane, buttonBar);
-
-    // Add content container to main layout
-    mainLayout.getChildren().add(contentContainer);
-
-    // Add main layout to contentPane
-    contentPane.getChildren().add(mainLayout);
+    return buttonBar;
   }
 
   /**

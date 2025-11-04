@@ -22,7 +22,8 @@
 <SplitPane xmlns="http://javafx.com/javafx"
            xmlns:fx="http://javafx.com/fxml"
            fx:controller="no.ntnu.it1901.group12.ui.MainController"
-           dividerPositions="0.3">
+           dividerPositions="0.3"
+           stylesheets="@../styles.css">
 
     <!-- Left sidebar (30% width) -->
     <VBox spacing="0">
