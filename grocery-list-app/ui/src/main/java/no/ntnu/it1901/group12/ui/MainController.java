@@ -11,6 +11,7 @@ import java.util.regex.Pattern;
 import javafx.application.Platform;
 import javafx.beans.property.IntegerProperty;
 import javafx.beans.property.SimpleIntegerProperty;
+import javafx.beans.value.ChangeListener;
 import javafx.fxml.FXML;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -75,6 +76,9 @@ public class MainController {
   // Temporary cache of ViewModels for the currently displayed list
   // This ensures ItemRowView and EditPanelView share the same ViewModel instance
   private final Map<GroceryItem, GroceryItemViewModel> currentListViewModels = new HashMap<>();
+
+  // Store active name change listeners for live filtering cleanup
+  private final Map<GroceryItemViewModel, ChangeListener<String>> activeNameListeners = new HashMap<>();
 
   // Edit panel for grocery items
   private EditPanelView editPanel;
@@ -542,6 +546,13 @@ public class MainController {
    */
   private void refreshContentArea() {
     contentPane.getChildren().clear();
+
+    // Clean up old search listeners before clearing ViewModels
+    for (Map.Entry<GroceryItemViewModel, ChangeListener<String>> entry : activeNameListeners.entrySet()) {
+      entry.getKey().nameProperty().removeListener(entry.getValue());
+    }
+    activeNameListeners.clear();
+
     currentListViewModels.clear(); // Clear ViewModel cache when switching lists
 
     if (selectedListId == null) {
@@ -781,6 +792,22 @@ public class MainController {
         displayFilteredItems(itemsContainer, itemViewsMap, matchingEntries, searchTerm, totalItems);
       }
     });
+
+    // Add live re-filtering when item names change during editing
+    for (GroceryItemViewModel viewModel : currentListViewModels.values()) {
+      ChangeListener<String> nameListener = (obs, oldName, newName) -> {
+        String currentSearch = itemSearchField.getText();
+        if (currentSearch != null && !currentSearch.trim().isEmpty()) {
+          // Re-run filter with current search term
+          List<Map.Entry<ItemRowView, GroceryItem>> matchingEntries =
+              filterAndSortItems(itemViewsMap, currentSearch);
+          displayFilteredItems(itemsContainer, itemViewsMap, matchingEntries,
+              currentSearch, itemViewsMap.size());
+        }
+      };
+      viewModel.nameProperty().addListener(nameListener);
+      activeNameListeners.put(viewModel, nameListener);
+    }
   }
 
   /**
@@ -797,14 +824,25 @@ public class MainController {
 
     for (Map.Entry<ItemRowView, GroceryItem> entry : itemViewsMap.entrySet()) {
       GroceryItem item = entry.getValue();
-      if (item.getName().toLowerCase(Locale.ROOT).contains(normalizedSearch)) {
+      // Use ViewModel name if available (has latest edits), otherwise fall back to domain model
+      GroceryItemViewModel viewModel = currentListViewModels.get(item);
+      String itemName = (viewModel != null) ? viewModel.getName() : item.getName();
+
+      if (itemName.toLowerCase(Locale.ROOT).contains(normalizedSearch)) {
         matchingEntries.add(entry);
       }
     }
 
-    // Sort matching items alphabetically (A-Z)
-    matchingEntries.sort((e1, e2) ->
-        e1.getValue().getName().compareToIgnoreCase(e2.getValue().getName()));
+    // Sort matching items alphabetically (A-Z) using ViewModel names
+    matchingEntries.sort((e1, e2) -> {
+      GroceryItem item1 = e1.getValue();
+      GroceryItem item2 = e2.getValue();
+      GroceryItemViewModel vm1 = currentListViewModels.get(item1);
+      GroceryItemViewModel vm2 = currentListViewModels.get(item2);
+      String name1 = (vm1 != null) ? vm1.getName() : item1.getName();
+      String name2 = (vm2 != null) ? vm2.getName() : item2.getName();
+      return name1.compareToIgnoreCase(name2);
+    });
 
     return matchingEntries;
   }
