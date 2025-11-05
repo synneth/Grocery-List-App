@@ -3,11 +3,13 @@ package no.ntnu.it1901.group12.ui;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import javafx.embed.swing.JFXPanel;
 import no.ntnu.it1901.group12.core.model.GroceryItem;
+import no.ntnu.it1901.group12.core.model.GroceryList;
 import no.ntnu.it1901.group12.ui.components.ItemRowView;
 import no.ntnu.it1901.group12.ui.viewmodel.GroceryItemViewModel;
 import org.junit.jupiter.api.BeforeAll;
@@ -161,5 +163,95 @@ public class MainControllerTest {
 
     assertEquals(1, results.size());
     assertEquals("Salt & Pepper", results.get(0).getValue().getName());
+  }
+
+  // ===== Sidebar List Search Tests =====
+
+  @Test
+  public void testFilterAndSortLists_caseInsensitiveMatching() {
+    // Test that list search is case-insensitive
+    List<GroceryList> lists = new ArrayList<>();
+    lists.add(new GroceryList("Shopping List"));
+    lists.add(new GroceryList("Weekly Groceries"));
+
+    List<GroceryList> results = controller.filterAndSortLists(lists, "SHOP");
+
+    assertEquals(1, results.size());
+    assertEquals("Shopping List", results.get(0).getName());
+  }
+
+  @Test
+  public void testFilterAndSortLists_partialMatching() {
+    // Test that partial matches work for lists
+    List<GroceryList> lists = new ArrayList<>();
+    lists.add(new GroceryList("Weekly Groceries"));
+    lists.add(new GroceryList("Monthly Shopping"));
+
+    List<GroceryList> results = controller.filterAndSortLists(lists, "week");
+
+    assertEquals(1, results.size());
+    assertEquals("Weekly Groceries", results.get(0).getName());
+  }
+
+  @Test
+  public void testFilterAndSortLists_multipleMatchesAlphabetical() {
+    // Test that multiple lists match and are sorted alphabetically
+    List<GroceryList> lists = new ArrayList<>();
+    lists.add(new GroceryList("Vacation Shopping"));
+    lists.add(new GroceryList("Birthday Party"));
+    lists.add(new GroceryList("Office Supplies"));
+
+    List<GroceryList> results = controller.filterAndSortLists(lists, "i");
+
+    // Should match: Birthday Party, Office Supplies, Vacation Shopping (all contain 'i')
+    assertEquals(3, results.size());
+
+    // Results should be sorted alphabetically (case-insensitive)
+    assertEquals("Birthday Party", results.get(0).getName());
+    assertEquals("Office Supplies", results.get(1).getName());
+    assertEquals("Vacation Shopping", results.get(2).getName());
+  }
+
+  @Test
+  public void testFilterAndSortLists_noMatches() {
+    // Test that non-matching search returns empty list
+    List<GroceryList> lists = new ArrayList<>();
+    lists.add(new GroceryList("Shopping List"));
+    lists.add(new GroceryList("Groceries"));
+
+    List<GroceryList> results = controller.filterAndSortLists(lists, "xyz");
+
+    assertEquals(0, results.size());
+  }
+
+  @Test
+  public void testFilterAndSortLists_emptySearchTerm() {
+    // Test that empty/whitespace search returns all lists, sorted
+    List<GroceryList> lists = new ArrayList<>();
+    lists.add(new GroceryList("Zebra List"));
+    lists.add(new GroceryList("Apple List"));
+    lists.add(new GroceryList("Mango List"));
+
+    List<GroceryList> results = controller.filterAndSortLists(lists, "   ");
+
+    assertEquals(3, results.size());
+
+    // All lists should be returned in alphabetical order
+    assertEquals("Apple List", results.get(0).getName());
+    assertEquals("Mango List", results.get(1).getName());
+    assertEquals("Zebra List", results.get(2).getName());
+  }
+
+  @Test
+  public void testFilterAndSortLists_whitespaceHandling() {
+    // Test that whitespace in search term is trimmed
+    List<GroceryList> lists = new ArrayList<>();
+    lists.add(new GroceryList("Weekly Groceries"));
+    lists.add(new GroceryList("Daily Essentials"));
+
+    List<GroceryList> results = controller.filterAndSortLists(lists, "  week  ");
+
+    assertEquals(1, results.size());
+    assertEquals("Weekly Groceries", results.get(0).getName());
   }
 }

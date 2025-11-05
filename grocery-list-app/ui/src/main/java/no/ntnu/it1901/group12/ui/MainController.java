@@ -206,15 +206,25 @@ public class MainController {
     }
 
     isSearchActive = true;
-    String lowerQuery = query.toLowerCase().trim();
-
-    // Filter lists by name (case-insensitive, partial match, alphabetically sorted)
-    List<GroceryList> matchingLists = allListsCache.stream()
-        .filter(list -> list.getName().toLowerCase().contains(lowerQuery))
-        .sorted(Comparator.comparing(GroceryList::getName))
-        .collect(Collectors.toList());
-
+    List<GroceryList> matchingLists = filterAndSortLists(allListsCache, query);
     displaySidebarSearchResults(matchingLists);
+  }
+
+  /**
+   * Filters lists by search term (case-insensitive partial match) and sorts alphabetically.
+   *
+   * <p>Package-private for testing.
+   *
+   * @param lists the lists to filter
+   * @param searchTerm the search term to filter by
+   * @return list of matching lists sorted alphabetically
+   */
+  List<GroceryList> filterAndSortLists(List<GroceryList> lists, String searchTerm) {
+    String normalizedSearch = searchTerm.trim().toLowerCase(Locale.ROOT);
+    return lists.stream()
+        .filter(list -> list.getName().toLowerCase(Locale.ROOT).contains(normalizedSearch))
+        .sorted(Comparator.comparing(GroceryList::getName, String.CASE_INSENSITIVE_ORDER))
+        .collect(Collectors.toList());
   }
 
   /**
