@@ -63,7 +63,7 @@ public class MainControllerTest {
   public void testFilterAndSortItems_caseInsensitiveMatching() {
     // Test that search is case-insensitive
     List<Map.Entry<ItemRowView, GroceryItem>> results =
-        controller.filterAndSortItems(testItemViewsMap, "MILK");
+        controller.filterAndSortItems(testItemViewsMap, "MILK", false);
 
     assertEquals(1, results.size());
     assertEquals("Milk", results.get(0).getValue().getName());
@@ -73,7 +73,7 @@ public class MainControllerTest {
   public void testFilterAndSortItems_partialMatching() {
     // Test that partial matches work
     List<Map.Entry<ItemRowView, GroceryItem>> results =
-        controller.filterAndSortItems(testItemViewsMap, "cheese");
+        controller.filterAndSortItems(testItemViewsMap, "cheese", false);
 
     assertEquals(1, results.size());
     assertEquals("Cheddar Cheese", results.get(0).getValue().getName());
@@ -83,7 +83,7 @@ public class MainControllerTest {
   public void testFilterAndSortItems_multipleMatches() {
     // Test that multiple items can match and are sorted alphabetically
     List<Map.Entry<ItemRowView, GroceryItem>> results =
-        controller.filterAndSortItems(testItemViewsMap, "e");
+        controller.filterAndSortItems(testItemViewsMap, "e", false);
 
     // Should match: Apples, Cheddar Cheese, Eggs, Whole Wheat Bread (all contain 'e')
     assertEquals(4, results.size());
@@ -99,7 +99,7 @@ public class MainControllerTest {
   public void testFilterAndSortItems_noMatches() {
     // Test that non-matching search returns empty list
     List<Map.Entry<ItemRowView, GroceryItem>> results =
-        controller.filterAndSortItems(testItemViewsMap, "xyz");
+        controller.filterAndSortItems(testItemViewsMap, "xyz", false);
 
     assertEquals(0, results.size());
   }
@@ -108,7 +108,7 @@ public class MainControllerTest {
   public void testFilterAndSortItems_emptySearchTerm() {
     // Test that empty search term returns all items, sorted
     List<Map.Entry<ItemRowView, GroceryItem>> results =
-        controller.filterAndSortItems(testItemViewsMap, "");
+        controller.filterAndSortItems(testItemViewsMap, "", false);
 
     assertEquals(5, results.size());
 
@@ -133,7 +133,7 @@ public class MainControllerTest {
     sortTestMap.put(new ItemRowView(new GroceryItemViewModel(banana, () -> {})), banana);
 
     List<Map.Entry<ItemRowView, GroceryItem>> results =
-        controller.filterAndSortItems(sortTestMap, "a");
+        controller.filterAndSortItems(sortTestMap, "a", false);
 
     // All three items contain 'a'
     assertEquals(3, results.size());
@@ -148,7 +148,7 @@ public class MainControllerTest {
   public void testFilterAndSortItems_whitespaceInSearch() {
     // Test that whitespace is handled correctly
     List<Map.Entry<ItemRowView, GroceryItem>> results =
-        controller.filterAndSortItems(testItemViewsMap, "  wheat  ");
+        controller.filterAndSortItems(testItemViewsMap, "  wheat  ", false);
 
     assertEquals(1, results.size());
     assertEquals("Whole Wheat Bread", results.get(0).getValue().getName());
@@ -162,7 +162,7 @@ public class MainControllerTest {
     specialMap.put(new ItemRowView(new GroceryItemViewModel(special, () -> {})), special);
 
     List<Map.Entry<ItemRowView, GroceryItem>> results =
-        controller.filterAndSortItems(specialMap, "&");
+        controller.filterAndSortItems(specialMap, "&", false);
 
     assertEquals(1, results.size());
     assertEquals("Salt & Pepper", results.get(0).getValue().getName());

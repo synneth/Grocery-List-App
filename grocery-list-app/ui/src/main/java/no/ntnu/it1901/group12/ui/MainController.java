@@ -1,5 +1,6 @@
 package no.ntnu.it1901.group12.ui;
 
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -119,8 +120,7 @@ public class MainController {
   // Track hide checked items toggle state (session-only, resets on list switch)
   private boolean hideCheckedItems = false;
 
-  // Count indicator label and visible item count for dynamic updates
-  private Label countIndicator;
+  // Visible item count for dynamic updates
   private IntegerProperty visibleItemCount;
 
   /**
@@ -308,6 +308,10 @@ public class MainController {
    * Handles the clear button click - restores original view.
    */
   @FXML
+  @SuppressFBWarnings(
+      value = "UPM_UNCALLED_PRIVATE_METHOD",
+      justification = "Method is called from FXML")
+  @SuppressWarnings("PMD.UnusedPrivateMethod")
   private void onClearSidebarSearch() {
     sidebarSearchField.clear();
   }
@@ -965,8 +969,7 @@ public class MainController {
     }
     this.checkedItemCount = new SimpleIntegerProperty(initialCheckedCount);
 
-    // Count visible vs total items for count indicator
-    int totalCount = list.getItems().size();
+    // Count visible items for count indicator
     int initialVisibleCount = countVisibleItems(list.getItems(), hideCheckedItems);
     this.visibleItemCount = new SimpleIntegerProperty(initialVisibleCount);
 
@@ -1054,7 +1057,7 @@ public class MainController {
       } else {
         // Filter and display matching items
         List<Map.Entry<ItemRowView, GroceryItem>> matchingEntries =
-            filterAndSortItems(itemViewsMap, searchTerm);
+            filterAndSortItems(itemViewsMap, searchTerm, hideCheckedItems);
         displayFilteredItems(itemsContainer, itemViewsMap, matchingEntries, searchTerm, totalItems);
       }
     });
@@ -1066,7 +1069,7 @@ public class MainController {
         if (currentSearch != null && !currentSearch.trim().isEmpty()) {
           // Re-run filter with current search term
           List<Map.Entry<ItemRowView, GroceryItem>> matchingEntries =
-              filterAndSortItems(itemViewsMap, currentSearch);
+              filterAndSortItems(itemViewsMap, currentSearch, hideCheckedItems);
           displayFilteredItems(itemsContainer, itemViewsMap, matchingEntries,
               currentSearch, itemViewsMap.size());
         }
@@ -1081,10 +1084,11 @@ public class MainController {
    *
    * @param itemViewsMap map of item views to their corresponding items
    * @param searchTerm the search term to filter by
+   * @param hideCheckedItems whether to hide checked items
    * @return list of matching entries sorted alphabetically
    */
   List<Map.Entry<ItemRowView, GroceryItem>> filterAndSortItems(
-      Map<ItemRowView, GroceryItem> itemViewsMap, String searchTerm) {
+      Map<ItemRowView, GroceryItem> itemViewsMap, String searchTerm, boolean hideCheckedItems) {
     String normalizedSearch = searchTerm.trim().toLowerCase(Locale.ROOT);
     List<Map.Entry<ItemRowView, GroceryItem>> matchingEntries = new ArrayList<>();
 
@@ -1094,7 +1098,8 @@ public class MainController {
       GroceryItemViewModel viewModel = currentListViewModels.get(item);
       String itemName = (viewModel != null) ? viewModel.getName() : item.getName();
 
-      if (itemName.toLowerCase(Locale.ROOT).contains(normalizedSearch)) {
+      if (itemName.toLowerCase(Locale.ROOT).contains(normalizedSearch)
+          && shouldItemBeVisible(hideCheckedItems, item.isChecked())) {
         matchingEntries.add(entry);
       }
     }
