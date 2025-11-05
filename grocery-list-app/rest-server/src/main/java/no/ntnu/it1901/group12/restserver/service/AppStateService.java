@@ -36,15 +36,28 @@ public class AppStateService {
   private GroceryList selectedList;
 
   /**
-   * Constructs an AppStateService with the given data store.
+   * Creates an AppStateService with the given data store.
    *
    * <p>Automatically loads existing state from the data store during initialization. If no data
    * exists or loading fails, starts with empty state.
    *
    * @param dataStore the data store for persistence
+   * @return a new AppStateService instance with loaded state
    * @throws IllegalArgumentException if dataStore is null
    */
-  public AppStateService(DataStore dataStore) {
+  public static AppStateService create(DataStore dataStore) {
+    AppStateService service = new AppStateService(dataStore);
+    service.loadData();
+    return service;
+  }
+
+  /**
+   * Private constructor to enforce use of static factory method.
+   *
+   * @param dataStore the data store for persistence
+   * @throws IllegalArgumentException if dataStore is null
+   */
+  private AppStateService(DataStore dataStore) {
     if (dataStore == null) {
       throw new IllegalArgumentException("DataStore cannot be null");
     }
@@ -53,8 +66,6 @@ public class AppStateService {
     this.groups = new ArrayList<>();
     this.sidebarItems = new ArrayList<>();
     this.selectedList = null;
-
-    loadData();
   }
 
   /**
@@ -75,7 +86,10 @@ public class AppStateService {
         for (GroceryList list : allLists) {
           boolean isGrouped = false;
           for (Group group : this.groups) {
-            if (group.getLists().contains(list)) {
+            // Use name-based matching instead of object identity since Jackson
+            // deserialization creates separate object instances for grouped lists
+            if (group.getLists().stream()
+                .anyMatch(groupedList -> groupedList.getName().equals(list.getName()))) {
               isGrouped = true;
               break;
             }

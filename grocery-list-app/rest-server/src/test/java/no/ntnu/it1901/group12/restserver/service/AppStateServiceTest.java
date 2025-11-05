@@ -12,6 +12,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -20,8 +22,10 @@ import no.ntnu.it1901.group12.core.model.GroceryItem;
 import no.ntnu.it1901.group12.core.model.GroceryList;
 import no.ntnu.it1901.group12.persistence.AppState;
 import no.ntnu.it1901.group12.persistence.DataStore;
+import no.ntnu.it1901.group12.persistence.JsonDataStore;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 /**
  * Unit tests for AppStateService.
@@ -41,12 +45,12 @@ class AppStateServiceTest {
     // By default, mock returns empty state (no existing data)
     when(mockDataStore.load()).thenReturn(new AppState());
 
-    service = new AppStateService(mockDataStore);
+    service = AppStateService.create(mockDataStore);
   }
 
   @Test
   void testConstructorWithNullDataStoreThrowsException() {
-    assertThrows(IllegalArgumentException.class, () -> new AppStateService(null));
+    assertThrows(IllegalArgumentException.class, () -> AppStateService.create(null));
   }
 
   @Test
@@ -73,7 +77,7 @@ class AppStateServiceTest {
     when(dataStore.load()).thenReturn(existingState);
 
     // Act: Create service (should load data)
-    AppStateService loadedService = new AppStateService(dataStore);
+    AppStateService loadedService = AppStateService.create(dataStore);
 
     // Assert: Service should have loaded ungrouped lists and groups
     assertEquals(2, loadedService.getUngroupedLists().size()); // list1, list2
@@ -87,7 +91,7 @@ class AppStateServiceTest {
     when(failingDataStore.load()).thenThrow(new IOException("File not found"));
 
     // Should not throw, should start with empty state
-    AppStateService emptyService = new AppStateService(failingDataStore);
+    AppStateService emptyService = AppStateService.create(failingDataStore);
 
     assertEquals(0, emptyService.getUngroupedLists().size());
     assertEquals(0, emptyService.getGroups().size());
@@ -557,5 +561,79 @@ class AppStateServiceTest {
   @Test
   void testRemoveCheckedItemsFromList_WithNullThrowsException() {
     assertThrows(IllegalArgumentException.class, () -> service.removeCheckedItemsFromList(null));
+  }
+
+  // ===== Integration Tests =====
+
+  /**
+   * Integration test that verifies grouped lists are not duplicated after a full JSON
+   * serialization/deserialization cycle.
+   *
+   * <p>This test reproduces the bug fixed in issue #145: When AppState is saved to JSON and
+   * loaded back, Jackson creates separate object instances for grouped lists (one in the flat
+   * lists array, one inside the group). The loadData() method must use name-based matching
+   * instead of object identity to correctly identify grouped lists.
+   */
+  @Test
+  void testGroupedListsNotDuplicatedAfterJsonRoundtrip(@TempDir Path tempDir) throws IOException {
+    // Setup: Create test data with grouped and ungrouped lists
+    GroceryList ungroupedList1 = new GroceryList("Shopping");
+    GroceryList ungroupedList2 = new GroceryList("Work Tasks");
+    GroceryList groupedList1 = new GroceryList("Weekly Groceries");
+    GroceryList groupedList2 = new GroceryList("Monthly Groceries");
+
+    Group groceryGroup = new Group("Grocery Lists");
+    groceryGroup.addList(groupedList1);
+    groceryGroup.addList(groupedList2);
+
+    // Create AppState with all lists (ungrouped + grouped)
+    List<GroceryList> allLists = new ArrayList<>();
+    allLists.add(ungroupedList1);
+    allLists.add(ungroupedList2);
+    allLists.add(groupedList1);
+    allLists.add(groupedList2);
+
+    List<Group> groups = new ArrayList<>();
+    groups.add(groceryGroup);
+
+    AppState originalState = new AppState(allLists, groups);
+
+    // Act 1: Save to JSON using JsonDataStore
+    Path dataFile = tempDir.resolve("test-state.json");
+    JsonDataStore jsonDataStore = new JsonDataStore(dataFile.toString());
+    jsonDataStore.save(originalState);
+
+    // Act 2: Load from JSON (this creates separate object instances)
+    AppState loadedState = jsonDataStore.load();
+
+    // Act 3: Create AppStateService with loaded state (triggers loadData())
+    AppStateService loadedService = AppStateService.create(jsonDataStore);
+
+    // Assert: Verify ungrouped lists are correct (should NOT include grouped lists)
+    List<GroceryList> ungroupedLists = loadedService.getUngroupedLists();
+    assertEquals(2, ungroupedLists.size(), "Should have exactly 2 ungrouped lists");
+    assertTrue(ungroupedLists.stream().anyMatch(l -> l.getName().equals("Shopping")),
+        "Shopping list should be ungrouped");
+    assertTrue(ungroupedLists.stream().anyMatch(l -> l.getName().equals("Work Tasks")),
+        "Work Tasks list should be ungrouped");
+
+    // Assert: Verify grouped lists are NOT in ungrouped lists
+    assertFalse(ungroupedLists.stream().anyMatch(l -> l.getName().equals("Weekly Groceries")),
+        "Weekly Groceries should NOT be in ungrouped lists (it's in a group)");
+    assertFalse(ungroupedLists.stream().anyMatch(l -> l.getName().equals("Monthly Groceries")),
+        "Monthly Groceries should NOT be in ungrouped lists (it's in a group)");
+
+    // Assert: Verify group contains correct lists
+    List<Group> loadedGroups = loadedService.getGroups();
+    assertEquals(1, loadedGroups.size(), "Should have exactly 1 group");
+    Group loadedGroup = loadedGroups.get(0);
+    assertEquals("Grocery Lists", loadedGroup.getName());
+    assertEquals(2, loadedGroup.getListCount(), "Group should contain exactly 2 lists");
+    assertTrue(loadedGroup.getLists().stream()
+        .anyMatch(l -> l.getName().equals("Weekly Groceries")),
+        "Group should contain Weekly Groceries");
+    assertTrue(loadedGroup.getLists().stream()
+        .anyMatch(l -> l.getName().equals("Monthly Groceries")),
+        "Group should contain Monthly Groceries");
   }
 }
