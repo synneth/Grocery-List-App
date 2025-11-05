@@ -35,6 +35,6 @@ public class AppConfig {
    */
   @Bean
   public AppStateService appStateService(DataStore dataStore) {
-    return new AppStateService(dataStore);
+    return AppStateService.create(dataStore);
   }
 }
