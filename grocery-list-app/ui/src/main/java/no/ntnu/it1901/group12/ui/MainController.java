@@ -920,6 +920,17 @@ public class MainController {
     // Add content container to main layout
     mainLayout.getChildren().add(contentContainer);
 
+    // Show count indicator if hide-only mode is active (no search)
+    String searchText = itemSearchField.getText();
+    boolean searchActive = searchText != null && !searchText.trim().isEmpty();
+    if (hideCheckedItems && !searchActive && visibleItemCount != null) {
+      int visible = visibleItemCount.get();
+      int total = list.getItems().size();
+      searchResultLabel.setText("Showing " + visible + " of " + total + " items");
+      searchResultLabel.setVisible(true);
+      searchResultLabel.setManaged(true);
+    }
+
     // Add main layout to contentPane
     contentPane.getChildren().add(mainLayout);
   }
@@ -972,6 +983,20 @@ public class MainController {
     // Count visible items for count indicator
     int initialVisibleCount = countVisibleItems(list.getItems(), hideCheckedItems);
     this.visibleItemCount = new SimpleIntegerProperty(initialVisibleCount);
+
+    // Listen to visible count changes to update label during hide-only mode
+    visibleItemCount.addListener((obs, oldCount, newCount) -> {
+      // Only update if hiding is active and search is not
+      String searchText = itemSearchField.getText();
+      boolean searchActive = searchText != null && !searchText.trim().isEmpty();
+
+      if (hideCheckedItems && !searchActive) {
+        int total = list.getItems().size();
+        searchResultLabel.setText("Showing " + newCount + " of " + total + " items");
+        searchResultLabel.setVisible(true);
+        searchResultLabel.setManaged(true);
+      }
+    });
 
     for (GroceryItem item : list.getItems()) {
       // Get or create ViewModel for this item (cached for this list)
@@ -1050,10 +1075,19 @@ public class MainController {
       int totalItems = itemViewsMap.size();
 
       if (searchTerm.isEmpty()) {
-        // No search term - restore all items in original insertion order, hide result label
+        // No search term - restore all items in original insertion order
         restoreAllItems(itemsContainer, itemViewsInOrder);
-        searchResultLabel.setVisible(false);
-        searchResultLabel.setManaged(false);
+
+        // If hide is active, show count label; otherwise hide it
+        if (hideCheckedItems && visibleItemCount != null) {
+          int visible = visibleItemCount.get();
+          searchResultLabel.setText("Showing " + visible + " of " + totalItems + " items");
+          searchResultLabel.setVisible(true);
+          searchResultLabel.setManaged(true);
+        } else {
+          searchResultLabel.setVisible(false);
+          searchResultLabel.setManaged(false);
+        }
       } else {
         // Filter and display matching items
         List<Map.Entry<ItemRowView, GroceryItem>> matchingEntries =
