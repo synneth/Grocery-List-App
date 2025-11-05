@@ -120,9 +120,6 @@ public class MainController {
   // Track hide checked items toggle state (session-only, resets on list switch)
   private boolean hideCheckedItems = false;
 
-  // Visible item count for dynamic updates
-  private IntegerProperty visibleItemCount;
-
   /**
    * Initializes the controller after FXML elements have been injected.
    *
@@ -920,17 +917,6 @@ public class MainController {
     // Add content container to main layout
     mainLayout.getChildren().add(contentContainer);
 
-    // Show count indicator if hide-only mode is active (no search)
-    String searchText = itemSearchField.getText();
-    boolean searchActive = searchText != null && !searchText.trim().isEmpty();
-    if (hideCheckedItems && !searchActive && visibleItemCount != null) {
-      int visible = visibleItemCount.get();
-      int total = list.getItems().size();
-      searchResultLabel.setText("Showing " + visible + " of " + total + " items");
-      searchResultLabel.setVisible(true);
-      searchResultLabel.setManaged(true);
-    }
-
     // Add main layout to contentPane
     contentPane.getChildren().add(mainLayout);
   }
@@ -980,24 +966,6 @@ public class MainController {
     }
     this.checkedItemCount = new SimpleIntegerProperty(initialCheckedCount);
 
-    // Count visible items for count indicator
-    int initialVisibleCount = countVisibleItems(list.getItems(), hideCheckedItems);
-    this.visibleItemCount = new SimpleIntegerProperty(initialVisibleCount);
-
-    // Listen to visible count changes to update label during hide-only mode
-    visibleItemCount.addListener((obs, oldCount, newCount) -> {
-      // Only update if hiding is active and search is not
-      String searchText = itemSearchField.getText();
-      boolean searchActive = searchText != null && !searchText.trim().isEmpty();
-
-      if (hideCheckedItems && !searchActive) {
-        int total = list.getItems().size();
-        searchResultLabel.setText("Showing " + newCount + " of " + total + " items");
-        searchResultLabel.setVisible(true);
-        searchResultLabel.setManaged(true);
-      }
-    });
-
     for (GroceryItem item : list.getItems()) {
       // Get or create ViewModel for this item (cached for this list)
       GroceryItemViewModel viewModel = currentListViewModels.computeIfAbsent(
@@ -1027,13 +995,6 @@ public class MainController {
           boolean visible = shouldItemBeVisible(true, isChecked);
           itemView.setVisible(visible);
           itemView.setManaged(visible);
-
-          // Update visible count
-          if (isChecked && !wasChecked) {
-            visibleItemCount.set(visibleItemCount.get() - 1);
-          } else if (!isChecked && wasChecked) {
-            visibleItemCount.set(visibleItemCount.get() + 1);
-          }
         }
       });
 
@@ -1075,19 +1036,10 @@ public class MainController {
       int totalItems = itemViewsMap.size();
 
       if (searchTerm.isEmpty()) {
-        // No search term - restore all items in original insertion order
+        // No search term - restore all items in original insertion order, hide result label
         restoreAllItems(itemsContainer, itemViewsInOrder);
-
-        // If hide is active, show count label; otherwise hide it
-        if (hideCheckedItems && visibleItemCount != null) {
-          int visible = visibleItemCount.get();
-          searchResultLabel.setText("Showing " + visible + " of " + totalItems + " items");
-          searchResultLabel.setVisible(true);
-          searchResultLabel.setManaged(true);
-        } else {
-          searchResultLabel.setVisible(false);
-          searchResultLabel.setManaged(false);
-        }
+        searchResultLabel.setVisible(false);
+        searchResultLabel.setManaged(false);
       } else {
         // Filter and display matching items
         List<Map.Entry<ItemRowView, GroceryItem>> matchingEntries =
