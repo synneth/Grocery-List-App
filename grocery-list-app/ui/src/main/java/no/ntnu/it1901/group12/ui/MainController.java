@@ -995,6 +995,19 @@ public class MainController {
           boolean visible = shouldItemBeVisible(true, isChecked);
           itemView.setVisible(visible);
           itemView.setManaged(visible);
+
+          // If search is also active, update the count label
+          String searchText = itemSearchField.getText();
+          boolean searchActive = searchText != null && !searchText.trim().isEmpty();
+
+          if (searchActive) {
+            List<Map.Entry<ItemRowView, GroceryItem>> filteredEntries =
+                filterAndSortItems(itemViewsMap, searchText, hideCheckedItems);
+
+            int visibleCount = filteredEntries.size();
+            int totalItems = itemViewsMap.size();
+            searchResultLabel.setText("Showing " + visibleCount + " of " + totalItems + " items");
+          }
         }
       });
 
@@ -1044,7 +1057,7 @@ public class MainController {
         // Filter and display matching items
         List<Map.Entry<ItemRowView, GroceryItem>> matchingEntries =
             filterAndSortItems(itemViewsMap, searchTerm, hideCheckedItems);
-        displayFilteredItems(itemsContainer, itemViewsMap, matchingEntries, searchTerm, totalItems);
+        displayFilteredItems(itemsContainer, itemViewsMap, matchingEntries, totalItems);
       }
     });
 
@@ -1057,7 +1070,7 @@ public class MainController {
           List<Map.Entry<ItemRowView, GroceryItem>> matchingEntries =
               filterAndSortItems(itemViewsMap, currentSearch, hideCheckedItems);
           displayFilteredItems(itemsContainer, itemViewsMap, matchingEntries,
-              currentSearch, itemViewsMap.size());
+              itemViewsMap.size());
         }
       };
       viewModel.nameProperty().addListener(nameListener);
@@ -1120,7 +1133,7 @@ public class MainController {
    * Displays filtered items and updates the result label.
    */
   private void displayFilteredItems(VBox itemsContainer, Map<ItemRowView, GroceryItem> itemViewsMap,
-      List<Map.Entry<ItemRowView, GroceryItem>> matchingEntries, String searchTerm, int totalItems) {
+      List<Map.Entry<ItemRowView, GroceryItem>> matchingEntries, int totalItems) {
     // Hide all items first
     for (ItemRowView itemView : itemViewsMap.keySet()) {
       itemView.setVisible(false);
@@ -1138,11 +1151,7 @@ public class MainController {
 
     // Update result label
     int matchCount = matchingEntries.size();
-    if (matchCount == 0) {
-      searchResultLabel.setText("No items found matching '" + searchTerm.trim() + "'");
-    } else {
-      searchResultLabel.setText("Showing " + matchCount + " of " + totalItems + " items");
-    }
+    searchResultLabel.setText("Showing " + matchCount + " of " + totalItems + " items");
     searchResultLabel.setVisible(true);
     searchResultLabel.setManaged(true);
   }
