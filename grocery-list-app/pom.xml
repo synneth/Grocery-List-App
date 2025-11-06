@@ -47,6 +47,7 @@
         <module>persistence</module>
         <module>ui</module>
         <module>rest-server</module>
+        <module>launcher</module>
     </modules>
 
     <dependencyManagement>

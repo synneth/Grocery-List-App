@@ -17,14 +17,16 @@ public class AppConfig {
   /**
    * Creates a DataStore bean for JSON persistence.
    *
-   * <p>Data is stored at grocery-list-app/data/grocery-data.json.
-   * The path ../data/ goes up from rest-server/ to grocery-list-app/.
+   * <p>Data is stored in the user's home directory at ~/.grocery-list/data/grocery-data.json.
+   * This ensures data persists correctly when the application is installed via jpackage.
    *
    * @return a JsonDataStore instance
    */
   @Bean
   public DataStore dataStore() {
-    return new JsonDataStore("../data/grocery-data.json");
+    String userHome = System.getProperty("user.home");
+    String dataPath = userHome + "/.grocery-list/data/grocery-data.json";
+    return new JsonDataStore(dataPath);
   }
 
   /**
