@@ -70,6 +70,9 @@ public final class FontAwesomeIcons {
   /** Eye-slash icon (hide checked items). */
   public static final String EYE_SLASH = "\uf070";
 
+  /** File-export icon (export list). */
+  public static final String FILE_EXPORT = "\uf56e";
+
   private FontAwesomeIcons() {
     // Prevent instantiation
   }
