@@ -893,15 +893,17 @@ public class MainController {
 
     // Add hide/show checked items menu item to More Options menu
     MenuItem hideCheckedMenuItem = createHideCheckedMenuItem();
-    header.setOptionsMenuItems(hideCheckedMenuItem);
 
     // Menu is enabled when list is selected
     header.setMenuDisabled(false);
 
     // Add "Export List" menu item to More Options menu
     MenuItem exportItem = new MenuItem("Export List");
+    Label exportIcon = FontAwesomeIcon.createIcon(FontAwesomeIcons.FILE_EXPORT, 14);
+    exportIcon.setStyle("-fx-text-fill: #606060;");
+    exportItem.setGraphic(exportIcon);
     exportItem.setOnAction(e -> handleExportList(list));
-    header.setOptionsMenuItems(exportItem);
+    header.setOptionsMenuItems(hideCheckedMenuItem, exportItem);
 
     // Create scrollable area for items
     VBox itemsContainer = new VBox(5); // 5px spacing between items
