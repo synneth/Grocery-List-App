@@ -40,6 +40,8 @@
         <spotbugs-plugin.version>4.7.3.5</spotbugs-plugin.version>
         <pmd-plugin.version>3.27.0</pmd-plugin.version>
         <jacoco-plugin.version>0.8.10</jacoco-plugin.version>
+        <jpackage-plugin.version>0.1.5</jpackage-plugin.version>
+        <maven-dependency-plugin.version>3.6.0</maven-dependency-plugin.version>
     </properties>
 
     <modules>
@@ -247,6 +249,20 @@
                             </configuration>
                         </execution>
                     </executions>
+                </plugin>
+
+                <!-- jpackage for creating platform-native installers -->
+                <plugin>
+                    <groupId>net.agilhard.maven.plugins</groupId>
+                    <artifactId>jpackage-maven-plugin</artifactId>
+                    <version>${jpackage-plugin.version}</version>
+                </plugin>
+
+                <!-- Maven dependency plugin for copying JARs -->
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-dependency-plugin</artifactId>
+                    <version>${maven-dependency-plugin.version}</version>
                 </plugin>
             </plugins>
         </pluginManagement>

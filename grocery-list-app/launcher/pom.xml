@@ -90,6 +90,46 @@
                 </configuration>
             </plugin>
 
+            <!-- Dependency plugin - copy all runtime dependencies -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-dependency-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>copy-dependencies</id>
+                        <phase>package</phase>
+                        <goals>
+                            <goal>copy-dependencies</goal>
+                        </goals>
+                        <configuration>
+                            <outputDirectory>${project.build.directory}/libs</outputDirectory>
+                            <includeScope>runtime</includeScope>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+
+            <!-- jpackage plugin - create platform-native installers -->
+            <plugin>
+                <groupId>net.agilhard.maven.plugins</groupId>
+                <artifactId>jpackage-maven-plugin</artifactId>
+                <configuration>
+                    <type>APP_IMAGE</type>
+                    <mainJar>${project.artifactId}-${project.version}.jar</mainJar>
+                    <mainClass>no.ntnu.it1901.group12.launcher.GroceryListLauncher</mainClass>
+                    <name>GroceryList</name>
+                    <appVersion>${project.version}</appVersion>
+                    <vendor>NTNU IT1901 Group 12</vendor>
+                    <copyright>Copyright © 2025 NTNU IT1901 Group 12</copyright>
+                    <description>Grocery shopping list application</description>
+                    <javaOptions>
+                        <option>-Xmx512m</option>
+                    </javaOptions>
+                    <!-- Icons: Add actual icon files to src/main/resources/icons/ -->
+                    <!-- For now, jpackage will use default icons if these files don't exist -->
+                </configuration>
+            </plugin>
+
             <!-- JaCoCo for coverage -->
             <plugin>
                 <groupId>org.jacoco</groupId>
