@@ -1,0 +1,130 @@
+# ===== AI-GENERATED START =====
+# This workflow file was generated in active collaboration with Claude Code.
+
+name: Build and Release Installers
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: Run Tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+          cache: 'maven'
+
+      - name: Run tests and quality checks
+        run: mvn -B verify
+        working-directory: grocery-list-app
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: grocery-list-app/**/target/surefire-reports/
+
+      - name: Upload coverage report
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: grocery-list-app/**/target/site/jacoco/
+
+  build-installers:
+    name: Build ${{ matrix.os }} Installer
+    needs: test
+    runs-on: ${{ matrix.os }}
+
+    strategy:
+      matrix:
+        include:
+          - os: macos-latest
+            installer-type: dmg
+            artifact-pattern: '**/*.dmg'
+          - os: ubuntu-22.04
+            installer-type: deb
+            artifact-pattern: '**/*.deb'
+          - os: windows-latest
+            installer-type: msi
+            artifact-pattern: '**/*.msi'
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+          cache: 'maven'
+
+      - name: Build project
+        run: mvn -B clean install -DskipTests
+        working-directory: grocery-list-app
+
+      - name: Package installer with jpackage
+        run: mvn -B -pl launcher jpackage:jpackage
+        working-directory: grocery-list-app
+
+      - name: Find installer file
+        id: find-installer
+        shell: bash
+        run: |
+          installer=$(find grocery-list-app/launcher/target -type f \( -name "*.dmg" -o -name "*.deb" -o -name "*.msi" \) | head -n 1)
+          if [ -z "$installer" ]; then
+            echo "No installer found!"
+            exit 1
+          fi
+          echo "installer=$installer" >> $GITHUB_OUTPUT
+          echo "Found installer: $installer"
+
+      - name: Upload installer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: installer-${{ matrix.os }}
+          path: ${{ steps.find-installer.outputs.installer }}
+
+  create-release:
+    name: Create GitHub Release
+    needs: build-installers
+    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/tags/')
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Download all installer artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: installers
+          pattern: installer-*
+
+      - name: List downloaded files
+        run: |
+          echo "Downloaded installers:"
+          find installers -type f
+
+      - name: Create GitHub Release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "${{ github.ref_name }}" \
+            --title "Release ${{ github.ref_name }}" \
+            --notes "Automated release of platform-native installers" \
+            installers/**/*
+
+# ===== AI-GENERATED END =====
